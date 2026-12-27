@@ -100,3 +100,10 @@ def test_v1_checkpoint_is_rejected(tmp_path):
     torch.save(CardioVisionNet().state_dict(), tmp_path / "v1.pth")
     with pytest.raises(ValueError, match="batch-norm"):
         load_classifier(tmp_path / "v1.pth")
+
+
+def test_flat_line_is_refused_before_scoring(tmp_path):
+    from cardiovision.analyse import analyse
+    from cardiovision.signals import LEADS, QUARTER, SIGNAL_LENGTH
+    with pytest.raises(ValueError, match="Not scored"):
+        analyse(None, {lead: np.zeros(QUARTER) for lead in LEADS}, np.zeros(SIGNAL_LENGTH), tmp_path / "x.png")

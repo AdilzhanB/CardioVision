@@ -4,11 +4,14 @@ Extracted from notebooks/full_inference_original.ipynb. The networks and their w
 third-party work (see CREDITS.md): Stage 0-1 by hengck23, Stage 2 by Takashi Someya.
 The paper-contour front end, Viterbi tracer and lead splitting are this project's code.
 
-Set CARDIOVISION_STAGE01_DIR and CARDIOVISION_STAGE2_DIR to the two weight folders.
+Weights are read from weights/digitizer/ unless CARDIOVISION_STAGE01_DIR and
+CARDIOVISION_STAGE2_DIR point elsewhere.
 """
 import os
 import sys
 from contextlib import nullcontext
+from functools import lru_cache
+from pathlib import Path
 
 import cv2
 import matplotlib.pyplot as plt
@@ -19,8 +22,9 @@ from scipy.signal import resample
 
 from .signals import clean_segment as _clean_segment
 
-STAGE01_DIR = os.environ.get("CARDIOVISION_STAGE01_DIR", "/kaggle/input/hengck23-demo-submit-physionet")
-STAGE2_DIR = os.environ.get("CARDIOVISION_STAGE2_DIR", "/kaggle/input/physionet-final-submission-models")
+_WEIGHTS = Path(__file__).resolve().parent.parent / "weights" / "digitizer"
+STAGE01_DIR = os.environ.get("CARDIOVISION_STAGE01_DIR", str(_WEIGHTS / "stage01"))
+STAGE2_DIR = os.environ.get("CARDIOVISION_STAGE2_DIR", str(_WEIGHTS / "stage2"))
 sys.path += [STAGE01_DIR, STAGE2_DIR]
 
 from stage0_model import Net as Stage0Net  # noqa: E402
@@ -42,7 +46,6 @@ X_SCALE = 5000 / (2080 - 118)
 ADD_X = 1
 IMG_H = 1700
 IMG_W = int(2200 * X_SCALE) + ADD_X
-TTA = [0, 2]
 X0, X1 = 0, 5600
 Y0, Y1 = 0, 1696
 ZERO_MV = np.array([703.5, 987.5, 1271.5, 1531.5], np.float32)
@@ -225,30 +228,28 @@ def valid_stage0_keypoints(keypoint, image_shape):
     return hull_area / max(h * w, 1) > 0.005
 
 
-def try_stage0(image, device):
-    model = Stage0Net(pretrained=False)
-    state = torch.load(f"{WEIGHT_DIR}/stage0-last.checkpoint.pth", map_location=device)
-    result = model.load_state_dict(state["state_dict"], strict=False)
-    if result.missing_keys or result.unexpected_keys:
-        print("Stage0 weight warning:", result)
+@lru_cache(maxsize=None)
+def _load_stage(net, filename, device):
+    model = net(pretrained=False)
+    state = torch.load(f"{WEIGHT_DIR}/{filename}", map_location=device)
+    model.load_state_dict(state["state_dict"], strict=False)
     model.to(device).eval()
     model.output_type = ["infer"]
+    return model
+
+
+def try_stage0(image, device):
+    model = _load_stage(Stage0Net, "stage0-last.checkpoint.pth", device)
     batch = image_to_batch(image)
     with torch.no_grad():
         output = model(batch)
     rotated, keypoint = output_to_predict(image, batch, output)
     if not valid_stage0_keypoints(keypoint, rotated.shape):
-        del model
-        if device.type == "cuda":
-            torch.cuda.empty_cache()
         return None, rotated, keypoint, None
     try:
         normalised, keypoint_norm, homo = normalise_by_homography(rotated, keypoint)
     except Exception:
         normalised, keypoint_norm, homo = None, None, None
-    del model
-    if device.type == "cuda":
-        torch.cuda.empty_cache()
     if homo is None or normalised is None:
         return None, rotated, keypoint, None
     homo = np.asarray(homo)
@@ -258,13 +259,7 @@ def try_stage0(image, device):
 
 
 def try_stage1(normalised, device):
-    model = Stage1Net(pretrained=False)
-    state = torch.load(f"{WEIGHT_DIR}/stage1-last.checkpoint.pth", map_location=device)
-    result = model.load_state_dict(state["state_dict"], strict=False)
-    if result.missing_keys or result.unexpected_keys:
-        print("Stage1 weight warning:", result)
-    model.to(device).eval()
-    model.output_type = ["infer"]
+    model = _load_stage(Stage1Net, "stage1-last.checkpoint.pth", device)
     image = ensure_rgb_uint8(normalised)
     batch = {"image": torch.from_numpy(np.ascontiguousarray(image.transpose(2, 0, 1))).unsqueeze(0).to(device)}
     try:
@@ -275,13 +270,7 @@ def try_stage1(normalised, device):
         overlay = draw_mapping(image, gridpoint_xy)
         gh, gv = draw_results_stage1(more)
     except Exception as e:
-        del model
-        if device.type == "cuda":
-            torch.cuda.empty_cache()
         return None, None, None, None, str(e)
-    del model
-    if device.type == "cuda":
-        torch.cuda.empty_cache()
     if rectified.shape[0] < 1000 or rectified.shape[1] < 1500:
         return None, overlay, gh, gv, "implausible output size"
     gray = cv2.cvtColor(rectified, cv2.COLOR_RGB2GRAY)
@@ -350,6 +339,7 @@ def contour_stage01_frontend(image, device, debug=True):
     }
 
 
+@lru_cache(maxsize=None)
 def get_whole_model(encoder_name, weight_path, device):
     model = WholeModel(encoder_name=encoder_name, encoder_weights=None, decoder_name="unet",
                        use_coord_conv=True, pretrained=False)
@@ -359,6 +349,7 @@ def get_whole_model(encoder_name, weight_path, device):
     return model
 
 
+@lru_cache(maxsize=None)
 def get_lead_model(encoder_name, weight_path, fusion_type, device):
     model = LeadModel(encoder_name=encoder_name, encoder_weights=None, fusion_type=fusion_type)
     model.load_state_dict(torch.load(weight_path, map_location=device), strict=False)
@@ -387,17 +378,28 @@ def amp_context(device):
     return torch.amp.autocast("cuda", dtype=FLOAT_TYPE) if device.type == "cuda" else nullcontext()
 
 
-def run_stage2(rectified, device, debug=True):
-    whole_models = [
-        get_whole_model("tu-timm/tf_efficientnet_b7.ns_jft_in1k", f"{PHYS_MODELS_DIR}/whole_b7_lb22.93.pth", device),
-        get_whole_model("tu-timm/tf_efficientnetv2_l.in21k", f"{PHYS_MODELS_DIR}/whole_v2_l_lb22.60.pth", device),
-    ]
-    lead_models = [
-        get_lead_model("tu-timm/tf_efficientnet_b6.ns_jft_in1k", f"{PHYS_MODELS_DIR}/series_b6_shared_conv2d_lb23.10.pth", "shared_conv2d", device),
-        get_lead_model("tu-timm/tf_efficientnet_b6.ns_jft_in1k", f"{PHYS_MODELS_DIR}/series_b6_shared_conv2d_lb23.00.pth", "shared_conv2d", device),
-        get_lead_model("tu-timm/tf_efficientnetv2_l.in21k", f"{PHYS_MODELS_DIR}/series_v2_l_conv3d_lb22.92.pth", "conv3d", device),
-        get_lead_model("tu-timm/tf_efficientnetv2_l.in21k", f"{PHYS_MODELS_DIR}/series_v2_l_conv2d_lb22.85.pth", "conv2d", device),
-    ]
+# (kind, encoder, file, fusion). "fast" is a single model for CPUs and small GPUs.
+MODEL_SETS = {
+    "fast": [("lead", "tu-tf_efficientnet_b4.ns_jft_in1k", "series_b4_shared_conv2d_lb22.93.pth", "shared_conv2d")],
+    "ensemble": [
+        ("whole", "tu-tf_efficientnet_b7.ns_jft_in1k", "whole_b7_lb22.93.pth", None),
+        ("whole", "tu-tf_efficientnetv2_l.in21k", "whole_v2_l_lb22.60.pth", None),
+        ("lead", "tu-tf_efficientnet_b6.ns_jft_in1k", "series_b6_shared_conv2d_lb23.10.pth", "shared_conv2d"),
+        ("lead", "tu-tf_efficientnet_b6.ns_jft_in1k", "series_b6_shared_conv2d_lb23.00.pth", "shared_conv2d"),
+        ("lead", "tu-tf_efficientnetv2_l.in21k", "series_v2_l_conv3d_lb22.92.pth", "conv3d"),
+        ("lead", "tu-tf_efficientnetv2_l.in21k", "series_v2_l_conv2d_lb22.85.pth", "conv2d"),
+    ],
+}
+
+
+def run_stage2(rectified, device, debug=True, models="fast", flips=(0,)):
+    whole_models, lead_models = [], []
+    for kind, encoder, filename, fusion in MODEL_SETS[models]:
+        path = f"{PHYS_MODELS_DIR}/{filename}"
+        if kind == "whole":
+            whole_models.append(get_whole_model(encoder, path, device))
+        else:
+            lead_models.append(get_lead_model(encoder, path, fusion, device))
 
     trim, lead_images = process_rectified_image(rectified)
     pixel_ens = np.zeros((4, trim.shape[0], trim.shape[1]), np.float32)
@@ -406,7 +408,7 @@ def run_stage2(rectified, device, debug=True):
 
     with amp_context(device), torch.no_grad():
         for model in whole_models:
-            for flip in TTA:
+            for flip in flips:
                 pixel = model(bwf if flip else bw)["pixel"].float().cpu().numpy()[0]
                 if flip:
                     pixel = np.flip(pixel, axis=flip).copy()
@@ -417,21 +419,18 @@ def run_stage2(rectified, device, debug=True):
     blf = {"image": torch.flip(lt, dims=[3]).unsqueeze(0)}
     with amp_context(device), torch.no_grad():
         for model in lead_models:
-            for flip in TTA:
+            for flip in flips:
                 pixel = model(blf if flip else bl)["pixel"].float().cpu().numpy()[0].squeeze(1)
                 if flip:
                     pixel = np.flip(pixel, axis=flip).copy()
                 for i, (tu, tl, lu, ll) in enumerate(ENS_REGIONS):
                     pixel_ens[i, tu:tl] += pixel[i, lu:ll]
 
-    weight = np.ones(trim.shape[:2], np.float32) * len(whole_models) * len(TTA)
+    weight = np.ones(trim.shape[:2], np.float32) * len(whole_models) * len(flips)
     for tu, tl, _, _ in ENS_REGIONS:
-        weight[tu:tl] += len(lead_models) * len(TTA)
+        weight[tu:tl] += len(lead_models) * len(flips)
     pixel_ens /= weight[None] + 1e-8
 
-    del whole_models, lead_models
-    if device.type == "cuda":
-        torch.cuda.empty_cache()
 
     if debug:
         plt.figure(figsize=(13, 5))
@@ -537,14 +536,11 @@ def clean_segment(x):
     return _clean_segment(torch.from_numpy(np.array(x, np.float32))).numpy()
 
 
-def digitize(image_path, device=None, debug=False):
-    """Return (leads, rhythm_strip, trace_quality) for one photo."""
+def digitize(rgb, device=None, models="fast", flips=(0,)):
+    """RGB uint8 photo -> dict with leads, rhythm strip, four traced rows, quality and the flat page."""
     device = device or torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    bgr = cv2.imread(str(image_path), cv2.IMREAD_COLOR)
-    if bgr is None:
-        raise FileNotFoundError(image_path)
-    rectified, _ = contour_stage01_frontend(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB), device, debug=debug)
-    _, pixels = run_stage2(rectified, device, debug=debug)
+    rectified, _ = contour_stage01_frontend(rgb, device, debug=False)
+    trim, pixels = run_stage2(rectified, device, debug=False, models=models, flips=flips)
     rows, quality = trace_rows(pixels)
     leads, rhythm = split_12_leads(rows)
-    return leads, rhythm, quality
+    return {"leads": leads, "rhythm": rhythm, "rows": rows, "quality": quality, "page": trim}

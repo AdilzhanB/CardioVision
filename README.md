@@ -60,3 +60,9 @@ report, not accuracy.
 
 Beat detection, MIT-BIH, 10 s strips, 22 held-out recordings: sensitivity 99.8%, precision 98.6%
 (the original peak finder: 99.6% and 50.3%).
+
+## Website
+
+[web/](web/README.md) is a desktop-style workspace in TypeScript. The classifier runs in the
+browser, and its scores match Python on all nine example ECGs. Photo tracing runs in
+[server/](server/app.py), one to two minutes per photo on a laptop CPU.

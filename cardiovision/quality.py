@@ -14,6 +14,7 @@ from scipy.ndimage import uniform_filter1d
 from .signals import FS, QUARTER
 
 MAX_MISMATCH_MV = 0.25   # half a large square, sustained over the averaging window
+MIN_RANGE_MV = 0.05      # half a millimetre on paper
 WINDOW_S = 0.06          # longer than a QRS edge, so small timing offsets do not trigger it
 MAX_SHIFT = 15           # samples (30 ms) of rectification offset to tolerate
 
@@ -34,16 +35,19 @@ class Check:
 
 
 def _compare(name: str, a: np.ndarray, b: np.ndarray) -> Check:
-    n, best = len(a), None
+    """Largest 60 ms mean gap between two traces, after aligning each window by up to 30 ms.
+
+    The gap is absolute, so a spike up and a spike down cannot cancel. Aligning per window
+    keeps small timing errors at a steep QRS from counting as a voltage error.
+    """
+    n = len(a)
+    a, b = a - np.median(a), b - np.median(b)
+    gaps = np.full(n, np.inf)
     for s in range(-MAX_SHIFT, MAX_SHIFT + 1, 3):
-        d = a[max(0, s):n + min(0, s)] - b[max(0, -s):n + min(0, -s)]
-        d = d - np.median(d)
-        if best is None or np.abs(d).mean() < best[0]:
-            best = (np.abs(d).mean(), d, max(0, s))
-    _, d, offset = best
-    local = np.abs(uniform_filter1d(d, int(WINDOW_S * FS)))
-    at = int(local.argmax())
-    return Check(name, float(local[at]), (at + offset) / FS)
+        shifted = b[np.clip(np.arange(n) - s, 0, n - 1)]
+        gaps = np.minimum(gaps, uniform_filter1d(np.abs(a - shifted), int(WINDOW_S * FS)))
+    at = int(gaps.argmax())
+    return Check(name, float(gaps[at]), at / FS)
 
 
 def consistency(leads: Mapping[str, np.ndarray], rhythm: np.ndarray) -> list[Check]:
@@ -51,3 +55,13 @@ def consistency(leads: Mapping[str, np.ndarray], rhythm: np.ndarray) -> list[Che
     lead = {k: np.asarray(leads[k], np.float64) for k in ("I", "II", "III")}
     return [_compare("Lead II and the rhythm strip", lead["II"], strip),
             _compare("I + III and the rhythm strip", lead["I"] + lead["III"], strip)]
+
+
+def unreadable(leads: Mapping[str, np.ndarray], beats: int) -> str | None:
+    """Why this trace must not be scored, or None. The classifier answers for any input, even a flat line."""
+    flat = [name for name, x in leads.items() if np.ptp(np.asarray(x)) < MIN_RANGE_MV]
+    if len(flat) > 1:  # one flat lead can be real: a limb lead at right angles to the heart's axis
+        return f"No signal in leads {', '.join(flat)}."
+    if beats < 3:
+        return "Fewer than three heartbeats were found in the rhythm strip."
+    return None

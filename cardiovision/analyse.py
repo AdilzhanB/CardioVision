@@ -9,9 +9,9 @@ import numpy as np
 
 from .explain import explain
 from .model import Classifier
-from .quality import Check, consistency
+from .quality import Check, consistency, unreadable
 from .report import Patient, render_report
-from .rhythm import RhythmSummary, summarise_rhythm
+from .rhythm import RhythmSummary, detect_beats, summarise_rhythm
 from .signals import from_digitized
 
 
@@ -26,8 +26,11 @@ class Analysis:
 
 def analyse(clf: Classifier, leads: Mapping[str, np.ndarray], rhythm_strip: np.ndarray,
             report_path: str | Path, patient: Patient = Patient()) -> Analysis:
-    scores, target, saliency = explain(clf, from_digitized(leads, rhythm_strip))
     rhythm = summarise_rhythm(rhythm_strip)
+    problem = unreadable(leads, len(detect_beats(rhythm_strip)))
+    if problem:
+        raise ValueError(f"Not scored. {problem}")
+    scores, target, saliency = explain(clf, from_digitized(leads, rhythm_strip))
     checks = consistency(leads, rhythm_strip)
     warnings = [str(c) for c in checks if not c.passed]
     path = render_report(report_path, leads=leads, rhythm_strip=rhythm_strip, scores=scores,

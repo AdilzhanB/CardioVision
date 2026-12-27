@@ -12,3 +12,4 @@ runs/
 # Personal details and superseded claims: local only
 docs/*.pdf
 docs/*.docx
+weights/
