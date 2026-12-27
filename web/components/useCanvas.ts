@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef } from "react";
 
 export type Draw = (g: CanvasRenderingContext2D, w: number, h: number) => void;
 
-/** A crisp 2D canvas that redraws when its size or its draw function changes. Returns the ref and a redraw. */
+/** A crisp 2D canvas that redraws when its size or its draw function changes. Returns its ref and a redraw. */
 export function useCanvas(draw: Draw) {
   const ref = useRef<HTMLCanvasElement>(null);
   const latest = useRef(draw);
@@ -16,12 +16,15 @@ export function useCanvas(draw: Draw) {
     latest.current(g, w, h);
   }, []);
   useEffect(() => { latest.current = draw; paint(); }, [draw, paint]);
-  useEffect(() => {
+  // A callback ref, because some canvases appear only after their data has loaded.
+  const attach = useCallback((c: HTMLCanvasElement | null) => {
+    ref.current = c;
+    if (!c) return;
     const o = new ResizeObserver(paint);
-    if (ref.current) o.observe(ref.current);
-    return () => o.disconnect();
+    o.observe(c);
+    return () => { o.disconnect(); ref.current = null; };
   }, [paint]);
-  return [ref, paint] as const;
+  return [attach, paint] as const;
 }
 
 export const INK = "#1b2150", SOFT = "#6a6f8f", CARMINE = "#c2183c", PETROL = "#0f6e78", RULE = "#e3e3ec";

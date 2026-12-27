@@ -44,9 +44,9 @@ function squeeze(t: number, beats: number[], chamber: number) {
   return value;
 }
 
-function Heart({ glass }: { glass: boolean }) {
+function Heart({ glass, own }: { glass: boolean; own?: number[] }) {
   const { nodes } = useGLTF(MODEL, false, true);
-  const beats = useStore((s) => s.ecg?.rhythm.beats);
+  const open = useStore((s) => s.ecg?.rhythm.beats), beats = own ?? open;
   const parts = useMemo(() => {
     const found: { key: string; geometry: THREE.BufferGeometry; matrix: THREE.Matrix4; middle: THREE.Vector3; colour: string; chamber: number }[] = [];
     Object.values(nodes).forEach((node) => {
@@ -146,11 +146,11 @@ function Fit({ distance }: { distance: number }) {
   return null;
 }
 
-export function HeartScene({ loop = false, leads = false, glass = false, paused = false, controls = true }: {
-  loop?: boolean; leads?: boolean; glass?: boolean; paused?: boolean; controls?: boolean;
+export function HeartScene({ loop = false, leads = false, glass = false, paused = false, controls = true, beats }: {
+  loop?: boolean; leads?: boolean; glass?: boolean; paused?: boolean; controls?: boolean; beats?: number[];
 }) {
   const [lost, setLost] = useState(false), overlay = useRef<HTMLDivElement>(null);
-  if (lost) return <p className="empty">The 3D view stopped because the graphics card is busy. Close another 3D window and reopen this one.</p>;
+  if (lost) return <p className="empty">The 3D view stopped because the graphics card is busy. Reload the page to bring it back.</p>;
   return (
     <>
     <Canvas
@@ -162,7 +162,7 @@ export function HeartScene({ loop = false, leads = false, glass = false, paused 
       <ambientLight intensity={0.5} />
       <directionalLight position={[4, 6, 6]} intensity={1.8} />
       <Suspense fallback={null}>
-        <Heart glass={glass} />
+        <Heart glass={glass} own={beats} />
         <Environment resolution={128}>
           <Lightformer intensity={2.2} position={[0, 5, 3]} scale={[8, 4, 1]} color="#ffffff" />
           <Lightformer intensity={1.2} position={[-6, 0, 2]} scale={[3, 8, 1]} color="#ffd9de" />
@@ -171,7 +171,7 @@ export function HeartScene({ loop = false, leads = false, glass = false, paused 
       </Suspense>
       {loop && <Loop />}
       {leads && <Anchors overlay={overlay} points={LEAD_POINTS} />}
-      {controls && <OrbitControls enablePan={false} minDistance={4} maxDistance={18} />}
+      {controls && <OrbitControls enablePan={false} enableZoom={false} />}
     </Canvas>
     {leads && <LeadPins overlay={overlay} />}
     </>

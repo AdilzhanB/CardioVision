@@ -14,6 +14,8 @@ const nextConfig: NextConfig = {
           { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "no-referrer" },
+          // No other site may show these pages in a frame and trick someone into clicking.
+          { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
         ],
       },
       ...["/ort/:path*", "/model/:path*", "/models3d/:path*"].map((source) => ({

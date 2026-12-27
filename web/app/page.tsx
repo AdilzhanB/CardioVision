@@ -1,5 +1,3 @@
-import { Shell } from "@/components/Shell";
+import { Home } from "@/views/Home";
 
-export default function Page() {
-  return <Shell />;
-}
+export default function Page() { return <Home />; }

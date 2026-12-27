@@ -1,0 +1,70 @@
+"use client";
+
+import Link from "next/link";
+import { CLASSES, CLASS_NAMES, inText, type ClassId } from "@/lib/ecg";
+import { useStore, type Ecg } from "@/lib/store";
+import { ecgPath } from "@/lib/views";
+
+export const listOf = (words: string[]) => new Intl.ListFormat("en", { type: "conjunction" }).format(words);
+
+export function useFlagged() {
+  const result = useStore((s) => s.result), model = useStore((s) => s.model);
+  if (!result || !model) return null;
+  return CLASSES.map((c, i) => ({ id: c, index: i, name: CLASS_NAMES[c], score: result.scores[i], threshold: model.thresholds[c], test: model.test.paper_3x4.per_class[c] }))
+    .map((r) => ({ ...r, above: r.score >= r.threshold }));
+}
+
+export function Waiting() {
+  const download = useStore((s) => s.download);
+  return <div className="wrap view reader-wait" role="status"><p>{download < 1 ? `Loading the model, ${Math.round(download * 100)}%` : "Reading the ECG"}</p><progress max={1} value={download < 1 ? download : undefined} /></div>;
+}
+
+/** The page heading: what the model found, in words. */
+export function Headline({ ecg }: { ecg: Ecg }) {
+  const rows = useFlagged(), download = useStore((s) => s.download);
+  if (ecg.problem) return <h1>Not scored</h1>;
+  if (!rows) return <h1 className="pending" role="status">{download < 1 ? `Loading the model, ${Math.round(download * 100)}%` : "Reading the ECG"}</h1>;
+  const above = rows.filter((r) => r.above);
+  return <h1>{above.length ? `${listOf(above.map((r, i) => (i ? inText(r.id) : r.name)))} above threshold` : "No class above its threshold"}</h1>;
+}
+
+export function Notices({ ecg }: { ecg: Ecg }) {
+  const failed = ecg.checks.find((c) => !c.passed);
+  return (
+    <>
+      {ecg.problem && <p className="notice">{ecg.problem} The model would still give an answer, but it would mean nothing.</p>}
+      {failed && <a className="notice" href="#trace-check">The trace disagrees with itself near {failed.at.toFixed(1)} s. Check it before using these scores.</a>}
+      {ecg.armsSwapped && <Link className="notice" href={ecgPath(ecg.id, "measure")} scroll={false}>The arm electrodes may be exchanged. Check lead I before using these scores.</Link>}
+    </>
+  );
+}
+
+export function Scores({ ecg }: { ecg: Ecg }) {
+  const rows = useFlagged(), target = useStore((s) => s.target), set = useStore((s) => s.set);
+  if (!rows) return null;
+  const chosen = rows[target];
+  return (
+    <section className="split block">
+      <div>
+        <ul className="scores">
+          {rows.map((r) => (
+            <li key={r.id}>
+              <button aria-pressed={target === r.index} onClick={() => set({ target: r.index })}>
+                <span className="score-name">{r.name}</span><span className="score-value">{r.score.toFixed(2)}</span>
+                <span className="track"><span className="fill" data-above={r.above} style={{ width: `${r.score * 100}%` }} /><span className="limit" style={{ left: `${r.threshold * 100}%` }} /></span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        <p className="legend"><span className="limit-key" /> Threshold chosen on validation data</p>
+      </div>
+      <div className="stack">
+        <h2>How far to trust {inText(chosen.id)}</h2>
+        <p className="lede">On {chosen.test.positives} test recordings with this label, the model caught {Math.round(chosen.test.sensitivity * 100)}%. It correctly cleared {Math.round(chosen.test.specificity * 100)}% of the others.</p>
+        <Link className="link" href={ecgPath(ecg.id, "why")} scroll={false}>See what drove this score</Link>
+        {ecg.entry && <p>PTB-XL record {ecg.entry.record} is labelled {listOf(ecg.entry.labels.map((l) => inText(l as ClassId)))}.
+          {ecg.entry.fold <= 8 ? " The model trained on this record, so this shows the workflow, not accuracy." : " The model never saw this patient."}</p>}
+      </div>
+    </section>
+  );
+}
