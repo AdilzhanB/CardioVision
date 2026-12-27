@@ -1,0 +1,9 @@
+CardioVision-FM
+Copyright 2025-2026 Baidalin Adilzhan and Kurmangali Nurasyl
+
+This product includes software developed by third parties:
+
+- module_a/ : "PhysioNet ECG Image Digitization" by Takashi Someya, Apache License 2.0
+  https://github.com/someya-takashi/physionet-image-digitization
+- module_a/stage0.py and module_a/stage1.py : from hengck23's public Kaggle release
+  https://www.kaggle.com/datasets/hengck23/hengck23-demo-submit-physionet

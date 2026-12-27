@@ -1,0 +1,9 @@
+torch>=2.4
+numpy
+scipy
+pandas
+scikit-learn
+matplotlib
+requests
+opencv-python-headless
+pytest
