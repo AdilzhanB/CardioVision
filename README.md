@@ -23,6 +23,7 @@ tests/          pytest suite, including the project's own test photo
 module_a/       third-party digitizer training code, unmodified
 notebooks/      original Kaggle inference notebook
 legacy/         superseded v1 code, kept for comparison
+results/        metrics and an example report
 weights/        checkpoints (not in git)
 ```
 
@@ -36,8 +37,26 @@ python -m training.train --root data/ptbxl --out runs/module_b   # downloads PTB
 
 ## Results
 
-Filled in from `runs/module_b/metrics.json` after training. SNR figures of the digitizer will be
-reported only once measured by us.
+Module B, PTB-XL official test fold (2,158 records, no patient shared with training), macro AUROC.
+Raw numbers are in `results/`.
+
+| Input | v2, mean of 3 seeds | Shipped seed (95% CI) | v1 checkpoint |
+|---|---|---|---|
+| Simulated 3x4 printout | **0.915** | 0.915 (0.907-0.923) | 0.705 |
+| Full 10 s recording | **0.929** | 0.930 (0.922-0.936) | 0.828 |
+
+What these numbers do not show:
+
+- **Photos.** The 3x4 input is cut from clean PTB-XL signals. Accuracy after digitizing a real photo
+  is not measured yet.
+- **The cause of the v1 gap.** v1 had a batch-norm bug, and its split, loss, scaling and augmentation
+  also differ. v1 had also trained on part of this test fold.
+- **Half-gain printouts (5 mm/mV).** The digitizer assumes 10 mm/mV.
+
+Millivolt input beat per-lead z-scoring on validation, 0.920 against 0.900, one seed each.
+
+The example report uses PTB-XL record 18238, which is in the training folds. It demonstrates the
+report, not accuracy.
 
 Beat detection, MIT-BIH, 10 s strips, 22 held-out recordings: sensitivity 99.8%, precision 98.6%
 (the original peak finder: 99.6% and 50.3%).

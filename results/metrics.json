@@ -1,0 +1,311 @@
+{
+  "protocol": "PTB-XL 1.0.3, folds 1-8 train / 9 validation / 10 test",
+  "records": {
+    "train": 17084,
+    "val": 2146,
+    "test": 2158
+  },
+  "validation_scaling_comparison": {
+    "zscore": 0.9004482017490929,
+    "millivolt": 0.920076521447494
+  },
+  "selected_scaling": "millivolt",
+  "shipped_seed": 1,
+  "test": {
+    "seed_0": {
+      "full_10s": {
+        "macro_auroc": 0.9290775902822845,
+        "macro_auroc_ci95": [
+          0.921324247532411,
+          0.9358812829666264
+        ],
+        "macro_f1": 0.7616568814137749,
+        "brier": 0.08213763684034348,
+        "per_class": {
+          "NORM": {
+            "auroc": 0.9498542299386941,
+            "average_precision": 0.9325023090355655,
+            "sensitivity": 0.9231568016614745,
+            "specificity": 0.8334728033472804,
+            "positives": 963
+          },
+          "MI": {
+            "auroc": 0.9326311623699683,
+            "average_precision": 0.8457506087842972,
+            "sensitivity": 0.769090909090909,
+            "specificity": 0.917910447761194,
+            "positives": 550
+          },
+          "STTC": {
+            "auroc": 0.9371040607262242,
+            "average_precision": 0.8277458116768216,
+            "sensitivity": 0.8099808061420346,
+            "specificity": 0.9156994502138057,
+            "positives": 521
+          },
+          "CD": {
+            "auroc": 0.9206164356973721,
+            "average_precision": 0.8499451522513171,
+            "sensitivity": 0.75,
+            "specificity": 0.9392298435619735,
+            "positives": 496
+          },
+          "HYP": {
+            "auroc": 0.9051820626791639,
+            "average_precision": 0.6800693573907666,
+            "sensitivity": 0.6068702290076335,
+            "specificity": 0.9546413502109705,
+            "positives": 262
+          }
+        }
+      },
+      "paper_3x4": {
+        "macro_auroc": 0.9138762171851276,
+        "macro_auroc_ci95": [
+          0.9053607419484511,
+          0.9214161037392922
+        ],
+        "macro_f1": 0.7290444213181101,
+        "brier": 0.09232570230960846,
+        "per_class": {
+          "NORM": {
+            "auroc": 0.9370577475375506,
+            "average_precision": 0.917088206790694,
+            "sensitivity": 0.9106957424714434,
+            "specificity": 0.800836820083682,
+            "positives": 963
+          },
+          "MI": {
+            "auroc": 0.9093113975576662,
+            "average_precision": 0.8091860936624073,
+            "sensitivity": 0.7090909090909091,
+            "specificity": 0.9029850746268657,
+            "positives": 550
+          },
+          "STTC": {
+            "auroc": 0.9184806249904734,
+            "average_precision": 0.7940816365484489,
+            "sensitivity": 0.744721689059501,
+            "specificity": 0.9193646915088577,
+            "positives": 521
+          },
+          "CD": {
+            "auroc": 0.9098655671363689,
+            "average_precision": 0.8314851162426362,
+            "sensitivity": 0.7278225806451613,
+            "specificity": 0.9308062575210589,
+            "positives": 496
+          },
+          "HYP": {
+            "auroc": 0.8946657487035785,
+            "average_precision": 0.6437541767527546,
+            "sensitivity": 0.5610687022900763,
+            "specificity": 0.9578059071729957,
+            "positives": 262
+          }
+        }
+      }
+    },
+    "seed_1": {
+      "full_10s": {
+        "macro_auroc": 0.9300090292629456,
+        "macro_auroc_ci95": [
+          0.922372094394642,
+          0.9364475766490391
+        ],
+        "macro_f1": 0.7541145968302783,
+        "brier": 0.08101735264062881,
+        "per_class": {
+          "NORM": {
+            "auroc": 0.9498477126483228,
+            "average_precision": 0.9310773782089825,
+            "sensitivity": 0.9096573208722741,
+            "specificity": 0.8276150627615063,
+            "positives": 963
+          },
+          "MI": {
+            "auroc": 0.9326616915422885,
+            "average_precision": 0.8505893257071692,
+            "sensitivity": 0.7145454545454546,
+            "specificity": 0.9347014925373134,
+            "positives": 550
+          },
+          "STTC": {
+            "auroc": 0.9332617716270928,
+            "average_precision": 0.8168225518480738,
+            "sensitivity": 0.8464491362763915,
+            "specificity": 0.8943188759926695,
+            "positives": 521
+          },
+          "CD": {
+            "auroc": 0.9242635427584334,
+            "average_precision": 0.854497256913324,
+            "sensitivity": 0.6774193548387096,
+            "specificity": 0.9663056558363418,
+            "positives": 496
+          },
+          "HYP": {
+            "auroc": 0.9100104277385899,
+            "average_precision": 0.6961990079633503,
+            "sensitivity": 0.7213740458015268,
+            "specificity": 0.9214135021097046,
+            "positives": 262
+          }
+        }
+      },
+      "paper_3x4": {
+        "macro_auroc": 0.9154874518993626,
+        "macro_auroc_ci95": [
+          0.9070725417238638,
+          0.9229335693306212
+        ],
+        "macro_f1": 0.7308093475836805,
+        "brier": 0.09330611675977707,
+        "per_class": {
+          "NORM": {
+            "auroc": 0.9352389890379176,
+            "average_precision": 0.9145611153712477,
+            "sensitivity": 0.8764278296988577,
+            "specificity": 0.8468619246861925,
+            "positives": 963
+          },
+          "MI": {
+            "auroc": 0.9142215061058345,
+            "average_precision": 0.8129105884396722,
+            "sensitivity": 0.7436363636363637,
+            "specificity": 0.902363184079602,
+            "positives": 550
+          },
+          "STTC": {
+            "auroc": 0.9201702003923191,
+            "average_precision": 0.7918742379571687,
+            "sensitivity": 0.7907869481765835,
+            "specificity": 0.8808796579108125,
+            "positives": 521
+          },
+          "CD": {
+            "auroc": 0.9124281860176235,
+            "average_precision": 0.8369734771998099,
+            "sensitivity": 0.6633064516129032,
+            "specificity": 0.9632972322503008,
+            "positives": 496
+          },
+          "HYP": {
+            "auroc": 0.8953783779431186,
+            "average_precision": 0.6323818014809528,
+            "sensitivity": 0.6946564885496184,
+            "specificity": 0.9140295358649789,
+            "positives": 262
+          }
+        }
+      }
+    },
+    "seed_2": {
+      "full_10s": {
+        "macro_auroc": 0.9282816500276134,
+        "macro_auroc_ci95": [
+          0.9207258861375303,
+          0.9353178190629416
+        ],
+        "macro_f1": 0.7478619723646256,
+        "brier": 0.08557584881782532,
+        "per_class": {
+          "NORM": {
+            "auroc": 0.9484690884917686,
+            "average_precision": 0.9294049795394997,
+            "sensitivity": 0.9314641744548287,
+            "specificity": 0.8133891213389122,
+            "positives": 963
+          },
+          "MI": {
+            "auroc": 0.9308469018543645,
+            "average_precision": 0.8411398821529315,
+            "sensitivity": 0.74,
+            "specificity": 0.9154228855721394,
+            "positives": 550
+          },
+          "STTC": {
+            "auroc": 0.9364550808616012,
+            "average_precision": 0.8299136781639456,
+            "sensitivity": 0.8349328214971209,
+            "specificity": 0.8845448992058644,
+            "positives": 521
+          },
+          "CD": {
+            "auroc": 0.9224681931990217,
+            "average_precision": 0.8521977928487225,
+            "sensitivity": 0.7701612903225806,
+            "specificity": 0.9253910950661853,
+            "positives": 496
+          },
+          "HYP": {
+            "auroc": 0.9031689857313105,
+            "average_precision": 0.6758288635201063,
+            "sensitivity": 0.6564885496183206,
+            "specificity": 0.9319620253164557,
+            "positives": 262
+          }
+        }
+      },
+      "paper_3x4": {
+        "macro_auroc": 0.9147538702126161,
+        "macro_auroc_ci95": [
+          0.9062876035104382,
+          0.9224580607290319
+        ],
+        "macro_f1": 0.7204171513592086,
+        "brier": 0.09484545886516571,
+        "per_class": {
+          "NORM": {
+            "auroc": 0.9375939032921006,
+            "average_precision": 0.9173459432484548,
+            "sensitivity": 0.9241952232606438,
+            "specificity": 0.7857740585774059,
+            "positives": 963
+          },
+          "MI": {
+            "auroc": 0.9160300768882859,
+            "average_precision": 0.8218907694344701,
+            "sensitivity": 0.6818181818181818,
+            "specificity": 0.9148009950248757,
+            "positives": 550
+          },
+          "STTC": {
+            "auroc": 0.9188956907033488,
+            "average_precision": 0.7952559040477263,
+            "sensitivity": 0.7850287907869482,
+            "specificity": 0.8827122785583384,
+            "positives": 521
+          },
+          "CD": {
+            "auroc": 0.9115662969217033,
+            "average_precision": 0.8305154353571035,
+            "sensitivity": 0.7439516129032258,
+            "specificity": 0.9205776173285198,
+            "positives": 496
+          },
+          "HYP": {
+            "auroc": 0.8896833832576416,
+            "average_precision": 0.6349473084086468,
+            "sensitivity": 0.6259541984732825,
+            "specificity": 0.9277426160337553,
+            "positives": 262
+          }
+        }
+      }
+    }
+  },
+  "test_macro_auroc_all_seeds": {
+    "full_10s": [
+      0.9290775902822845,
+      0.9300090292629456,
+      0.9282816500276134
+    ],
+    "paper_3x4": [
+      0.9138762171851276,
+      0.9154874518993626,
+      0.9147538702126161
+    ]
+  },
+  "minutes": 9.1
+}

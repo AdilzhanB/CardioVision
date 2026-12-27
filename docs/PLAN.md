@@ -7,7 +7,7 @@
 | 1 | All of Module A is public Kaggle code: 29 of 31 files are identical to Takashi Someya's 2nd-place repo, and every substantive line of the other two (`stage0.py`, `stage1.py`) is in hengck23's code. The weights in the inference notebook are theirs too. The paper credits neither. | **Can disqualify** | Done in CREDITS.md; the paper still needs it. Credit both, and move the novelty claim to your own work |
 | 2 | 23.37 / 23.27 dB are Someya's public / private Kaggle scores, not results you measured on PTB-XL validation | **Can disqualify** | Attribute them, and report your own measurements |
 | 3 | A real Gemini API key is written in the inference notebook | High | Removed locally; still has to be revoked, and removed on Kaggle |
-| 4 | Module B's EMA never updated batch norm | High | Fixed in `training/train.py`; needs retraining |
+| 4 | Module B's EMA never updated batch norm | High | Fixed and retrained |
 | 5 | Module B's split goes by row, not by patient | High | Fixed: folds 1-8 / 9 / 10 |
 | 6 | Module B trains on 10 s leads, but inference feeds it 2.5 s leads tiled to 10 s | High | Fixed: trains on and reports both layouts |
 | 7 | Reports show a made-up patient by default (age 56, male) | High | Fixed in `cardiovision/report.py` |
