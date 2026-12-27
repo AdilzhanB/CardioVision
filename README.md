@@ -25,6 +25,9 @@ notebooks/      original Kaggle inference notebook
 legacy/         superseded v1 code, kept for comparison
 results/        metrics and an example report
 weights/        checkpoints (not in git)
+web/            website
+server/         photo tracing service
+supabase/       database schema for optional accounts
 ```
 
 ## Use
@@ -63,7 +66,7 @@ Beat detection, MIT-BIH, 10 s strips, 22 held-out recordings: sensitivity 99.8%,
 
 ## Website
 
-[web/](web/README.md) is a desktop-style workspace in TypeScript. The classifier runs in the
+[web/](web/README.md) is a TypeScript site with a page for each question about an ECG. The classifier runs in the
 browser, and its scores match Python on all nine example ECGs. Photo tracing runs in
 [server/](server/app.py), one to two minutes per photo on a laptop CPU.
 

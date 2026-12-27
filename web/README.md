@@ -1,12 +1,12 @@
-# CardioVision workspace
+# CardioVision website
 
-A desktop-style website for reading a paper ECG. The classifier runs inside the browser.
+A website for reading a paper ECG. The classifier runs inside the browser.
 Only photo tracing needs a server.
 
 ```
 npm install --legacy-peer-deps
 npm run dev          # http://localhost:3000
-npm test             # TypeScript signal code against the Python reference values
+npm test             # signal code against Python, and the database access rules
 ```
 
 Photo tracing, from the repository root, with the weights in `weights/digitizer/`:
@@ -18,20 +18,35 @@ python -m uvicorn server.app:app --port 8600
 A deployed site reads the service address from `DIGITIZER_URL`. Without it, everything except
 photo tracing works.
 
-## Windows
+## Pages
 
-| Window | Question it answers |
+| Page | Question it answers |
 |---|---|
-| ECG, Findings, Rhythm, Trace check | What does the page say, and does it agree with itself? |
-| Measure | PR, QRS, QTc and axis, with markers you can drag |
-| Compare | What changed since an earlier ECG? |
-| Evidence, Heart, Case map, Inside | Why did the model give this score? |
-| What if | Which damage changes the answer: noise, wander, wrong scale or speed, a lost lead, exchanged arm electrodes |
-| Screening | What does a threshold mean for 1,000 people? |
-| Practice | 60 test ECGs, you against the model |
-| Track record, Report | How well was it tested? Print and export |
+| `/library` | Open a photo or CSV, your saved ECGs, or one of 11 examples |
+| `/ecg/<id>` | What does the page say, and does it agree with itself? |
+| `/ecg/<id>/measure`, `rhythm` | PR, QRS, QTc and axis with markers you can drag; time between beats |
+| `/ecg/<id>/why`, `similar` | Why did the model give this score, and which recordings look alike to it? |
+| `/ecg/<id>/compare` | What changed since an earlier ECG? |
+| `/ecg/<id>/stress` | Which damage changes the answer? |
+| `/ecg/<id>/report` | Print and export |
+| `/practice` | 60 test ECGs, you against the model |
+| `/screening` | What does a threshold mean for 1,000 people? |
+| `/accuracy` | How well was it tested, and what was not? |
 
-ECGs saved from the Open window stay in this browser (IndexedDB). The tour starts from the desktop or Ctrl+K.
+Design rules: white page, black data, grey context. Red marks the one thing to look at.
+
+## Accounts (optional)
+
+Without the two Supabase values the site has no accounts and saved ECGs stay in the browser (IndexedDB).
+With them, signed-in readers keep ECGs and practice answers in their account.
+
+1. Create a Supabase project and run `supabase/migrations/*.sql` on it.
+2. Copy `.env.example` to `.env.local` and fill in the URL and the publishable key. Never use the secret key here.
+3. In Authentication, URL Configuration, set the site address and allow `<site>/auth/confirm` as a redirect.
+4. Add your own SMTP server before real sign-ups. The built-in email reaches only members of the project's organization.
+
+Every table and the private `ecgs` bucket allow access only to the owner. `tests/access.test.ts` checks this on an
+in-memory Postgres.
 
 The interval, axis and arm-swap code is scored against PTB-XL labels on the test fold by
 `node tests/measure.eval.ts <folder> ../results/measurements.json`. Copy the result to `public/data/`.
@@ -39,15 +54,17 @@ Its QT is the least certain value: only 11 test ECGs are labelled long QT.
 
 | Folder | Contents |
 |---|---|
-| `lib/` | Signal maths, beat detection, checks, model worker, window state |
-| `apps/` | One file per window |
-| `components/` | Desktop, windows, 3D heart |
+| `lib/` | Signal maths, beat detection, checks, model worker, saved ECGs |
+| `app/` | Routes |
+| `views/` | One file per page |
+| `components/` | Navbar, reader, player, charts, 3D heart |
 | `public/model/` | Classifier exported by `training/export_web.py` |
 | `public/practice/` | 60 test ECGs, 12 per class, drawn with a fixed random seed |
 | `public/cases/` | Example ECGs from the PTB-XL test fold, plus one phone photo |
 
 `training/export_web.py` rebuilds the model, examples, case map and test reference values.
-Then `training/export_lab.py` rebuilds the practice, screening and paired data. The first
+Then `training/export_lab.py` rebuilds the practice, screening and paired data, and
+`node scripts/previews.ts` redraws the small traces and the figures on Home. The first
 stops if the browser model's scores differ from the trained model's by more than 0.01.
 
 3D heart: Visible Human female heart, Human Reference Atlas, HuBMAP, CC BY 4.0, compressed.
