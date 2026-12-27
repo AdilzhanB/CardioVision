@@ -210,5 +210,52 @@
    0.0406000018119812,
    0.2727000117301941
   ]
+ },
+ {
+  "id": "pair-before",
+  "title": "Same patient, first ECG",
+  "kind": "recording",
+  "record": 5567,
+  "age": 72,
+  "sex": "Female",
+  "labels": [
+   "NORM"
+  ],
+  "statements": [
+   "NORM",
+   "SR"
+  ],
+  "fold": 10,
+  "referenceScores": [
+   0.6897000074386597,
+   0.364300012588501,
+   0.009800000116229057,
+   0.06800000369548798,
+   0.008100000210106373
+  ]
+ },
+ {
+  "id": "pair-after",
+  "title": "Same patient, 18 days later",
+  "kind": "recording",
+  "record": 5628,
+  "age": 72,
+  "sex": "Female",
+  "labels": [
+   "MI"
+  ],
+  "statements": [
+   "IMI",
+   "ABQRS",
+   "SR"
+  ],
+  "fold": 10,
+  "referenceScores": [
+   0.16740000247955322,
+   0.745199978351593,
+   0.010200000368058681,
+   0.4699000120162964,
+   0.01510000042617321
+  ]
  }
 ]

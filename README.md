@@ -66,3 +66,6 @@ Beat detection, MIT-BIH, 10 s strips, 22 held-out recordings: sensitivity 99.8%,
 [web/](web/README.md) is a desktop-style workspace in TypeScript. The classifier runs in the
 browser, and its scores match Python on all nine example ECGs. Photo tracing runs in
 [server/](server/app.py), one to two minutes per photo on a laptop CPU.
+
+It also measures intervals and axis, compares two ECGs, simulates damage, shows what a threshold
+means for 1,000 people and has a practice mode. Measurement checks: [results/measurements.json](results/measurements.json).

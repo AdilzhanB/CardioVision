@@ -1,0 +1,152 @@
+{
+ "full_10s": {
+  "measured": 2151,
+  "records": 2158,
+  "normal": {
+   "pr": {
+    "n": 926,
+    "p5": 122,
+    "median": 158,
+    "p95": 196
+   },
+   "qrs": {
+    "n": 963,
+    "p5": 74,
+    "median": 88,
+    "p95": 104
+   },
+   "qtc": {
+    "n": 963,
+    "p5": 351,
+    "median": 380,
+    "p95": 413
+   }
+  },
+  "pr_auroc_first_degree_block": 0.945,
+  "pr_first_degree_block": {
+   "n": 67,
+   "p5": 184,
+   "median": 216,
+   "p95": 262
+  },
+  "qrs_auroc_bundle_block": 0.992,
+  "qrs_bundle_block": {
+   "n": 108,
+   "p5": 120,
+   "median": 148,
+   "p95": 180
+  },
+  "qtc_auroc_long_qt": 0.852,
+  "long_qt": {
+   "n": 11,
+   "p5": 376,
+   "median": 428,
+   "p95": 520
+  },
+  "pr_withheld_in_atrial_fibrillation": 0.944,
+  "pr_withheld_in_normal": 0.038,
+  "axis_median_by_label": {
+   "ALAD": {
+    "n": 133,
+    "median": -52
+   },
+   "LAD": {
+    "n": 387,
+    "median": -16
+   },
+   "MID": {
+    "n": 664,
+    "median": 43
+   },
+   "RAD": {
+    "n": 17,
+    "median": 108
+   },
+   "ARAD": {
+    "n": 9,
+    "median": 106
+   }
+  },
+  "axis_auroc_left_against_mid": 0.975,
+  "arm_swap": {
+   "records": 1079,
+   "caught": 0.925,
+   "false_alarms": 0.0074
+  }
+ },
+ "paper_3x4": {
+  "measured": 2148,
+  "records": 2158,
+  "normal": {
+   "pr": {
+    "n": 901,
+    "p5": 120,
+    "median": 156,
+    "p95": 198
+   },
+   "qrs": {
+    "n": 962,
+    "p5": 74,
+    "median": 86,
+    "p95": 104
+   },
+   "qtc": {
+    "n": 961,
+    "p5": 349,
+    "median": 378,
+    "p95": 413
+   }
+  },
+  "pr_auroc_first_degree_block": 0.916,
+  "pr_first_degree_block": {
+   "n": 65,
+   "p5": 168,
+   "median": 212,
+   "p95": 280
+  },
+  "qrs_auroc_bundle_block": 0.98,
+  "qrs_bundle_block": {
+   "n": 108,
+   "p5": 114,
+   "median": 148,
+   "p95": 180
+  },
+  "qtc_auroc_long_qt": 0.862,
+  "long_qt": {
+   "n": 11,
+   "p5": 382,
+   "median": 427,
+   "p95": 500
+  },
+  "pr_withheld_in_atrial_fibrillation": 0.951,
+  "pr_withheld_in_normal": 0.064,
+  "axis_median_by_label": {
+   "ALAD": {
+    "n": 124,
+    "median": -51
+   },
+   "LAD": {
+    "n": 371,
+    "median": -17
+   },
+   "MID": {
+    "n": 660,
+    "median": 44
+   },
+   "RAD": {
+    "n": 15,
+    "median": 100
+   },
+   "ARAD": {
+    "n": 9,
+    "median": 106
+   }
+  },
+  "axis_auroc_left_against_mid": 0.972,
+  "arm_swap": {
+   "records": 1079,
+   "caught": 0.876,
+   "false_alarms": 0.0065
+  }
+ }
+}

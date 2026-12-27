@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { CLASSES, CLASS_NAMES } from "@/lib/ecg";
 import { useStore, type ModelRecord } from "@/lib/store";
 import { font, INK, PETROL, RULE, SOFT, useCanvas } from "@/components/useCanvas";
@@ -26,6 +26,26 @@ function Learning({ model }: { model: ModelRecord }) {
   }} />{tip && <div className="tip" style={{ left: tip.x, top: 30 }}>{tip.text}</div>}</div>;
 }
 
+interface Checked { pr_auroc_first_degree_block: number; pr_first_degree_block: { n: number }; qrs_auroc_bundle_block: number; qrs_bundle_block: { n: number }; qtc_auroc_long_qt: number; long_qt: { n: number }; arm_swap: { records: number; caught: number; false_alarms: number } }
+
+function Measurements({ input }: { input: "paper_3x4" | "full_10s" }) {
+  const [all, setAll] = useState<{ [key: string]: Checked } | null>(null);
+  useEffect(() => { fetch("/data/measurements.json").then((r) => r.json()).then(setAll).catch(() => {}); }, []);
+  if (!all) return null;
+  const m = all[input];
+  return (
+    <>
+      <h3>Measurements against the labels</h3>
+      <table><thead><tr><th>Measurement</th><th>Separates</th><th>AUROC</th><th>ECGs with it</th></tr></thead><tbody>
+        <tr><td>PR interval</td><td>First-degree block</td><td>{m.pr_auroc_first_degree_block.toFixed(3)}</td><td>{m.pr_first_degree_block.n}</td></tr>
+        <tr><td>QRS duration</td><td>Bundle branch block</td><td>{m.qrs_auroc_bundle_block.toFixed(3)}</td><td>{m.qrs_bundle_block.n}</td></tr>
+        <tr><td>QTc</td><td>Long QT</td><td>{m.qtc_auroc_long_qt.toFixed(3)}</td><td>{m.long_qt.n}, too few to be sure</td></tr>
+      </tbody></table>
+      <p className="status">The arm electrode check catches {Math.round(m.arm_swap.caught * 100)}% of simulated swaps and wrongly warns on {(m.arm_swap.false_alarms * 100).toFixed(1)}% of {m.arm_swap.records.toLocaleString("en")} ECGs. The intervals were not compared with a cardiologist&apos;s measurements.</p>
+    </>
+  );
+}
+
 export function Record() {
   const model = useStore((s) => s.model);
   const [input, setInput] = useState<"paper_3x4" | "full_10s">("paper_3x4");
@@ -41,6 +61,7 @@ export function Record() {
         <thead><tr><th>Class</th><th>AUROC</th><th>Caught</th><th>Correctly cleared</th><th>Test ECGs</th></tr></thead>
         <tbody>{CLASSES.map((c) => { const p = test.per_class[c]; return <tr key={c}><td>{CLASS_NAMES[c]}</td><td>{p.auroc.toFixed(3)}</td><td>{Math.round(p.sensitivity * 100)}%</td><td>{Math.round(p.specificity * 100)}%</td><td>{p.positives}</td></tr>; })}</tbody>
       </table>
+      <Measurements input={input} />
       <h3>Validation AUROC while training</h3>
       <Learning model={model} />
       <h3>What this does not show</h3>

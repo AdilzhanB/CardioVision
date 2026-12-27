@@ -25,6 +25,7 @@ export function Findings({ ecg }: { ecg: Ecg }) {
     <div className="app findings">
       <h2>{above.length ? `${listOf(above.map((r, i) => (i ? inText(r.id) : r.name)))} above threshold` : "No class above its threshold"}</h2>
       {failed.length > 0 && <button className="notice" onClick={() => openApp("check")}>The trace disagrees with itself near {failed[0].at.toFixed(1)} s. Check it before using these scores.</button>}
+      {ecg.armsSwapped && <button className="notice" onClick={() => openApp("measure")}>The arm electrodes may be exchanged. Check lead I before using these scores.</button>}
       <ul className="scores">
         {rows.map((r) => (
           <li key={r.id}>

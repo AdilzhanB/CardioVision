@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState, type DragEvent } from "react";
-import { CameraIcon, FileCsvIcon, ImageIcon, CheckCircleIcon, WarningIcon } from "@phosphor-icons/react";
+import { CameraIcon, FileCsvIcon, ImageIcon, TrashIcon, CheckCircleIcon, WarningIcon } from "@phosphor-icons/react";
 import { fromRecording, inText, parseCsv, type ClassId } from "@/lib/ecg";
 import { preparePhoto, tracePhoto, type Prepared } from "@/lib/photo";
-import { arrange, closeApp, loadEcg, openCase, useStore } from "@/lib/store";
+import { arrange, closeApp, loadEcg, openCase, openSaved, removeSaved, saveCurrent, useStore } from "@/lib/store";
 
 export function Open() {
-  const library = useStore((s) => s.library), current = useStore((s) => s.ecg);
+  const library = useStore((s) => s.library), current = useStore((s) => s.ecg), saved = useStore((s) => s.saved);
+  const [name, setName] = useState("");
   const [photo, setPhoto] = useState<Prepared | null>(null), [error, setError] = useState<string | null>(null);
   const [started, setStarted] = useState<number | null>(null), [seconds, setSeconds] = useState(0), [over, setOver] = useState(false);
   const abort = useRef<AbortController | null>(null);
@@ -67,6 +68,15 @@ export function Open() {
       )}
       {error && <p className="error" role="alert">{error}</p>}
       <p className="status">Photos need a standard 3 by 4 sheet with a rhythm strip, at 25 mm/s and 10 mm/mV. Cover names first: a photo is sent to the tracing service, which does not store it. CSV files need 12 named columns in millivolts and never leave this browser.</p>
+      <section className="saved">
+        <h3>Saved in this browser</h3>
+        {current && <form className="tools" onSubmit={(e) => { e.preventDefault(); void saveCurrent(name.trim() || current.title); setName(""); }}>
+          <input value={name} onChange={(e) => setName(e.target.value)} placeholder={current.title} aria-label="Name for the open ECG" maxLength={60} /><button className="button">Save the open ECG</button></form>}
+        {saved.length > 0 ? <ul className="cases">{saved.map((s) => (
+          <li key={s.id} className="saved-item"><button disabled={started !== null} onClick={() => { openSaved(s); done(); }}><strong>{s.title}</strong><span>{new Date(s.savedAt).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span></button>
+            <button className="icon" aria-label={`Delete ${s.title}`} onClick={() => void removeSaved(s.id)}><TrashIcon size={17} /></button></li>))}</ul>
+          : <p className="status">Nothing saved yet. Saved ECGs stay on this device, so anyone using this browser can open them.</p>}
+      </section>
       <h3>Examples from PTB-XL</h3>
       <ul className="cases">
         {library.map((c) => (

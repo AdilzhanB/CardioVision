@@ -4,6 +4,7 @@ __pycache__/
 .env
 .pytest_cache/
 data/
+!web/public/data/
 runs/
 *.npy
 !tests/fixtures/*.npy

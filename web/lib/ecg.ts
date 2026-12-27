@@ -62,6 +62,9 @@ export function fromRecording(full: Float32Array[]): EcgSignals {
   return assemble(full.map(quarterOf), full[RHYTHM_LEAD], full);
 }
 
+/** 2.5 s of each lead plus the 10 s strip, before tilt removal. */
+export const fromPrinted = (printed: Float32Array[], strip: Float32Array) => assemble(printed, strip, null);
+
 /** Four traced rows of a 3x4 sheet, 5000 samples each. */
 export function fromRows(rows: Float32Array[]): EcgSignals {
   return assemble(LEADS.map((_, i) => quarterOf(rows[i % 3], i)), rows[3], null);

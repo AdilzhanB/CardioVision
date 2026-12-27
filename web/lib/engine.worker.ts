@@ -6,13 +6,15 @@ export const WINDOW = QUARTER / 10; // 0.25 s
 
 export type Request =
   | { type: "analyse"; id: number; input: Float32Array }
-  | { type: "explain"; id: number; input: Float32Array };
+  | { type: "explain"; id: number; input: Float32Array }
+  | { type: "probe"; id: number; input: Float32Array; batch: number };
 
 export type Reply =
   | { type: "download"; done: number; total: number }
   | { type: "analysed"; id: number; scores: number[]; embedding: Float32Array; features: Float32Array; ms: number }
   | { type: "explaining"; id: number; done: number; total: number }
   | { type: "explained"; id: number; windows: Float32Array; leads: Float32Array }
+  | { type: "probed"; id: number; scores: number[][] | null; message: string }
   | { type: "failed"; id: number; message: string };
 
 const scope = self as unknown as { postMessage(m: Reply): void; onmessage: ((e: MessageEvent<Request>) => void) | null };
@@ -62,6 +64,17 @@ function hide(x: Float32Array, offset: number, lead: number, from: number, to: n
 
 let current = 0;
 
+/** Side questions from What if and Compare. Answered between explanation steps, so they never wait for a whole explanation. */
+const probes: Extract<Request, { type: "probe" }>[] = [];
+async function answerProbes() {
+  for (let p = probes.shift(); p; p = probes.shift()) {
+    try {
+      const data = (await run(p.input, p.batch, ["scores"])).scores.data as Float32Array;
+      post({ type: "probed", id: p.id, message: "", scores: Array.from({ length: p.batch }, (_, i) => Array.from(data.subarray(i * 5, i * 5 + 5))) });
+    } catch (e) { post({ type: "probed", id: p.id, scores: null, message: e instanceof Error ? e.message : String(e) }); }
+  }
+}
+
 /** Occlusion: hide a piece, run again, record how far each score falls. */
 async function explain(id: number, input: Float32Array) {
   const jobs: { lead: number; from: number; to: number; slot: number }[] = [];
@@ -88,12 +101,14 @@ async function explain(id: number, input: Float32Array) {
     });
     post({ type: "explaining", id, done: start + batch.length, total: jobs.length });
     await new Promise((r) => setTimeout(r)); // let a newer request in
+    await answerProbes();
   }
   post({ type: "explained", id, windows, leads });
 }
 
 let queue = Promise.resolve();
 scope.onmessage = ({ data }) => {
+  if (data.type === "probe") { probes.push(data); queue = queue.then(answerProbes); return; }
   current = data.id;
   queue = queue.then(async () => {
     if (data.id !== current) return;
