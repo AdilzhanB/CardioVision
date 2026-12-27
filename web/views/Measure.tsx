@@ -28,7 +28,7 @@ export function useIntervals(ecg: Ecg) {
 const HANDLES: { key: keyof Marks; name: string }[] = [
   { key: "p", name: "P starts" }, { key: "on", name: "QRS starts" }, { key: "off", name: "QRS ends" }, { key: "t", name: "T ends" },
 ];
-const FROM = PRE - 150, TOP = 30, FOOT = 20;
+const FROM = PRE - 150, FOOT = 20;
 
 const SPOKES = [["I", 0], ["II", 60], ["aVF", 90], ["III", 120], ["aVR", -150], ["aVL", -30]] as const;
 const on = (degrees: number, r: number) => [Math.cos((degrees * Math.PI) / 180) * r, Math.sin((degrees * Math.PI) / 180) * r];
@@ -41,7 +41,7 @@ function AxisDial({ axis }: { axis: number | null }) {
         <path d={`M0 0L${x0} ${y0}A70 70 0 0 1 ${x1} ${y1}Z`} className="axis-normal" />
         <circle r="70" className="axis-ring" />
         {SPOKES.map(([lead, a]) => { const [x, y] = on(a, 70), [bx, by] = on(a, 85); return <g key={lead}><line x1={-x} y1={-y} x2={x} y2={y} className="axis-spoke" /><text x={bx} y={by + 4}>{lead}</text></g>; })}
-        {axis !== null && <g className="axis-arrow" style={{ transform: `rotate(${axis}deg)` }}><line x2="56" /><path d="M66 0L50 -7V7Z" /></g>}
+        {axis !== null && <g className="axis-arrow" data-out={axis < -30 || axis > 90} style={{ transform: `rotate(${axis}deg)` }}><line x2="56" /><path d="M66 0L50 -7V7Z" /></g>}
       </svg>
       <figcaption>{axis === null ? "Axis not measurable" : <><strong>{Math.round(axis)}°</strong> {axisName(axis).toLowerCase()}</>}</figcaption>
     </figure>
@@ -57,6 +57,7 @@ export function Measure({ ecg }: { ecg: Ecg }) {
 
   const draw = useCallback((g: CanvasRenderingContext2D, w: number, h: number) => {
     if (!m) return;
+    const TOP = w < 780 ? 52 : 30; // narrow screens put the marker names on two rows
     const seen = m.waves.flatMap((v) => (v ? Array.from(v.subarray(FROM, to)) : [])), hi = Math.max(0.4, ...seen) * 1.05, lo = Math.min(-0.3, ...seen) * 1.05;
     const X = (i: number) => ((i - FROM) / (to - FROM)) * w, Y = (v: number) => TOP + ((hi - v) / (hi - lo)) * (h - TOP - FOOT);
     g.font = font(13); g.fillStyle = SOFT; g.strokeStyle = RULE; g.lineWidth = 1;
@@ -92,9 +93,10 @@ export function Measure({ ecg }: { ecg: Ecg }) {
     { key: "qrs", name: "QRS duration", value: values.qrs, range: normal?.qrs, scale: [50, 200], none: "" },
     { key: "qtc", name: "QTc (Fridericia)", value: values.qtc, range: normal?.qtc, scale: [300, 560], none: "T wave end not clear" },
   ];
+  const known = rows.filter((r) => r.value !== null && r.range), outside = known.filter((r) => r.value! < r.range!.p5 || r.value! > r.range!.p95);
   return (
     <div className="wrap view measure">
-      <header className="head"><h1>{values.pr === null ? "No steady P wave" : `PR ${Math.round(values.pr)}`}, QRS {Math.round(values.qrs)}{values.qtc === null ? " ms, T wave end not clear" : `, QTc ${Math.round(values.qtc)} ms`}</h1>
+      <header className="head"><h1>{values.pr === null ? "No steady P wave" : `PR\u00a0${Math.round(values.pr)}`}, {`QRS\u00a0${Math.round(values.qrs)}`}{values.qtc === null ? "\u00a0ms, T wave end not clear" : `, QTc\u00a0${Math.round(values.qtc)}\u00a0ms`}</h1>
         <p className="lede">{edited ? "Markers moved by hand." : "The average beat of all 12 leads, with its edges found automatically. Drag any marker to correct it."}</p></header>
       {ecg.armsSwapped && <p className="notice">Lead I looks like V6 upside down. The arm electrodes may be exchanged, and then the axis below is wrong.</p>}
       <div className="chart beat-plot" ref={plot}>
@@ -102,7 +104,7 @@ export function Measure({ ecg }: { ecg: Ecg }) {
           {HANDLES.map(({ key, name }) => {
             const at = marks[key];
             return at !== null && (
-              <button key={key} className="mark" data-side={key === "off" ? "right" : "left"} style={{ left: `${((at - FROM) / (to - FROM)) * 100}%` }} role="slider" aria-label={name} aria-valuenow={((at - PRE) * 1000) / FS} aria-valuetext={`${((at - PRE) * 1000) / FS} ms from the middle of the QRS`}
+              <button key={key} className="mark" data-low={key === "on" || key === "t"} data-near={(at - FROM) / (to - FROM) < 0.2} data-side={key === "off" ? "right" : "left"} style={{ left: `${((at - FROM) / (to - FROM)) * 100}%` }} role="slider" aria-label={name} aria-valuenow={((at - PRE) * 1000) / FS} aria-valuetext={`${((at - PRE) * 1000) / FS} ms from the middle of the QRS`}
                 onPointerDown={(e) => { grabbed.current = key; e.currentTarget.setPointerCapture(e.pointerId); }} onPointerMove={move} onPointerUp={() => { grabbed.current = null; }} onPointerCancel={() => { grabbed.current = null; }} onKeyDown={keys(key, at)}>
                 <span>{name}</span>
               </button>
@@ -128,6 +130,7 @@ export function Measure({ ecg }: { ecg: Ecg }) {
           })}
         </tbody>
       </table><AxisDial axis={values.axis} /></div>
+      {known.length > 0 && <p className="reading">{outside.length ? `${outside.map((r) => `${r.name} is ${r.value! > r.range!.p95 ? "longer" : "shorter"} than in most normal test ECGs`).join(". ")}. Check its markers above before relying on it.` : "Every interval measured here falls where most normal test ECGs do."}</p>}
       <p className="status">QT is {values.qt === null ? "not measured" : `${Math.round(values.qt)} ms before rate correction`}. QT is the least certain of the three. Use the ranges shown here, because other machines place the edges differently.</p>
     </div>
   );

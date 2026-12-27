@@ -1,6 +1,7 @@
 /** Runs the classifier off the main thread. Nothing leaves the browser. */
 import * as ort from "onnxruntime-web/wasm";
 import { LEAD_QUARTER, LENGTH, QUARTER, RHYTHM_LEAD } from "./ecg";
+import { hide } from "./occlude";
 
 export const WINDOW = QUARTER / 10; // 0.25 s
 
@@ -49,17 +50,6 @@ async function run(input: Float32Array, batch: number, outputs: string[]) {
   let ready: ort.InferenceSession;
   try { ready = await session; } catch (e) { session = null; throw e; }
   return ready.run({ millivolts: new ort.Tensor("float32", input, [batch, 12, LENGTH]) }, outputs);
-}
-
-/** Replace samples [from, to) of one lead with a straight line, in every copy the model sees. */
-function hide(x: Float32Array, offset: number, lead: number, from: number, to: number) {
-  const copies = lead === RHYTHM_LEAD ? 1 : 4;
-  const span = lead === RHYTHM_LEAD ? LENGTH : QUARTER;
-  for (let k = 0; k < copies; k++) {
-    const base = offset + lead * LENGTH + k * QUARTER;
-    const a = x[base + Math.max(0, from - 1)], b = x[base + Math.min(span - 1, to)];
-    for (let i = from; i < to; i++) x[base + i] = a + ((b - a) * (i - from + 1)) / (to - from + 1);
-  }
 }
 
 let current = 0;

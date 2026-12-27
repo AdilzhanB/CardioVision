@@ -27,7 +27,7 @@ function Overview({ ecg }: { ecg: Ecg }) {
         {ecg.rhythm.rate !== null && <p className="readout"><strong>{Math.round(ecg.rhythm.rate)}</strong>beats per minute</p>}
       </div>
       <div className="wrap"><Notices ecg={ecg} /></div>
-      <div className="wrap broad"><Sheet ecg={ecg} /></div>
+      <div className="wrap"><Sheet ecg={ecg} /></div>
       <div className="wrap"><Scores ecg={ecg} /></div>
       {ecg.kind === "digitized" && <TraceCheck ecg={ecg} />}
     </div>

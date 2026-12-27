@@ -7,7 +7,7 @@ import { FS } from "@/lib/ecg";
 import { beatSound, startSound } from "@/lib/sound";
 import { useStore, type Ecg } from "@/lib/store";
 import { play } from "./Site";
-import { CARMINE, INK, useCanvas } from "./useCanvas";
+import { RED, INK, useCanvas } from "./useCanvas";
 
 /** The rhythm strip of the open ECG. It plays, and dragging along it moves through the ten seconds. */
 export function Timeline({ ecg }: { ecg: Ecg }) {
@@ -23,7 +23,7 @@ export function Timeline({ ecg }: { ecg: Ecg }) {
       g.globalAlpha = alpha; g.strokeStyle = INK; g.lineWidth = 1.75; g.lineJoin = "round"; g.stroke(); g.globalAlpha = 1;
     };
     line(0, clock.t, 1); line(clock.t, DURATION, 0.25);
-    g.beginPath(); g.arc(X(clock.t), Y(strip[Math.min(strip.length - 1, Math.floor(clock.t * FS))]), 4.5, 0, 7); g.fillStyle = CARMINE; g.fill();
+    g.beginPath(); g.arc(X(clock.t), Y(strip[Math.min(strip.length - 1, Math.floor(clock.t * FS))]), 4.5, 0, 7); g.fillStyle = RED; g.fill();
   }, [strip, lo, hi]);
   const [ref, paint] = useCanvas(draw);
   useClock((t) => { paint(); if (range.current) range.current.value = String(t); if (sound) beatSound(t, beats); });

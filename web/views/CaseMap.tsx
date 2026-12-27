@@ -56,21 +56,21 @@ export function CaseMap() {
   return (
     <section className="view">
       <div className="wrap head"><h1>{here ? `${here.share} of the ${NEAR} nearest recordings are labelled ${name}` : "Placing this ECG"}</h1><ClassTabs /></div>
-      <div className="stage full" role="img" aria-label={`3D map of 2,158 test recordings with ${name} highlighted`}>
+      <div className="wrap"><div className="stage" role="img" aria-label={`3D map of 2,158 test recordings with ${name} highlighted`}>
         {atlas && (
           <Canvas dpr={[1, 1.75]} frameloop="demand" camera={{ position: [centre[0] + 3.2, centre[1] + 2.2, centre[2] + 6], fov: 42 }}>
-            <Cloud points={split.no} colour="#a9adc4" size={0.085} opacity={0.6} texture={texture} />
-            <Cloud points={split.yes} colour="#0f6e78" size={0.115} opacity={0.95} texture={texture} />
+            <Cloud points={split.no} colour="#bdbdbd" size={0.085} opacity={0.6} texture={texture} />
+            <Cloud points={split.yes} colour="#0a0a0a" size={0.115} opacity={0.95} texture={texture} />
             {here && <group position={here.p.map((v) => v * SPREAD) as [number, number, number]}>
-              <mesh><sphereGeometry args={[0.11, 32, 20]} /><meshBasicMaterial color="#c2183c" /></mesh>
+              <mesh><sphereGeometry args={[0.11, 32, 20]} /><meshBasicMaterial color="#e3122a" /></mesh>
             </group>}
             <Anchors overlay={overlay} points={anchor} />
             <OrbitControls target={centre} enablePan={false} enableZoom={false} autoRotate={false} />
           </Canvas>
         )}
         <div className="pins" ref={overlay}><span className="map-here" hidden={!here}>This ECG</span></div>
-      </div>
-      <div className="wrap split"><p className="legend"><i className="dot petrol" /> labelled {name} ({split.yes.length}) <i className="dot grey" /> other test recordings ({split.no.length}) <i className="dot carmine" /> this ECG</p>
+      </div></div>
+      <div className="wrap split"><p className="legend"><i className="dot black" /> labelled {name} ({split.yes.length}) <i className="dot grey" /> other test recordings ({split.no.length}) <i className="dot red" /> this ECG</p>
       <p className="status">Recordings the model sees as similar sit close together. The three axes keep {atlas ? Math.round(atlas.explained * 100) : 74}% of the variation in the model&apos;s 512-number description.</p></div>
     </section>
   );

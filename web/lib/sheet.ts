@@ -28,7 +28,7 @@ export interface Layers {
 
 export function paintSheet(g: CanvasRenderingContext2D, ecg: EcgSignals, mode: Mode, k: number, font: string, layers: Layers = {}) {
   const { w, h } = sheetSize(mode);
-  g.fillStyle = "#fffafa";
+  g.fillStyle = "#ffffff";
   g.fillRect(0, 0, w * k, h * k);
   const grid = (step: number, colour: string, width: number) => {
     g.beginPath();
@@ -36,8 +36,8 @@ export function paintSheet(g: CanvasRenderingContext2D, ecg: EcgSignals, mode: M
     for (let y = 0; y <= h; y += step) { g.moveTo(0, y * k); g.lineTo(w * k, y * k); }
     g.strokeStyle = colour; g.lineWidth = width; g.stroke();
   };
-  if (k > 2.4) grid(1, "#fbe3e6", 0.6);
-  grid(5, "#f2bfc6", 0.8);
+  if (k > 2.4) grid(1, "#f1f1f1", 0.6);
+  grid(5, "#dcdcdc", 0.8);
   const rows = rowsOf(ecg, mode);
 
   if (layers.evidence) {
@@ -50,21 +50,21 @@ export function paintSheet(g: CanvasRenderingContext2D, ecg: EcgSignals, mode: M
       for (let i = 0; i < count; i++) {
         const v = windows[base + lead * 40 + Math.round(from * 4) + i];
         if (!(v > most * 0.06)) continue;
-        g.fillStyle = `rgba(15,110,120,${0.08 + 0.5 * Math.min(1, v / most)})`;
+        g.fillStyle = `rgba(227,18,42,${0.08 + 0.5 * Math.min(1, v / most)})`;
         const half = mode === "full" ? 9 : 13;
         g.fillRect((LEFT + (from + i / 4) * MM_S) * k, (row.y - half) * k, (MM_S / 4) * k, half * 2 * k);
       }
     }));
   }
   layers.flags?.forEach((at) => {
-    g.fillStyle = "rgba(208,138,0,0.28)";
+    g.fillStyle = "rgba(227,18,42,0.16)";
     g.fillRect((LEFT + at * MM_S - 4) * k, (rows[mode === "full" ? 1 : 1].y - 13) * k, 8 * k, 26 * k);
     if (mode === "sheet") g.fillRect((LEFT + at * MM_S - 4) * k, (rows[3].y - 13) * k, 8 * k, 26 * k);
   });
 
   g.lineJoin = "round"; g.lineCap = "round";
   rows.forEach((row) => {
-    g.strokeStyle = "#1b2150"; g.lineWidth = Math.max(1, 0.28 * k);
+    g.strokeStyle = "#0a0a0a"; g.lineWidth = Math.max(1, 0.28 * k);
     g.beginPath(); // calibration pulse: 1 mV tall, 0.2 s wide
     const c = [[1.5, 0], [2.5, 0], [2.5, -10], [7.5, -10], [7.5, 0], [8.5, 0]];
     const tall = mode === "full" ? 1 : 1;
@@ -84,10 +84,10 @@ export function paintSheet(g: CanvasRenderingContext2D, ecg: EcgSignals, mode: M
       }
       g.stroke();
       if (from > 0) { g.beginPath(); g.moveTo((LEFT + from * MM_S) * k, (row.y - 4) * k); g.lineTo((LEFT + from * MM_S) * k, (row.y + 4) * k); g.stroke(); }
-      g.fillStyle = "#1b2150"; g.font = font; g.textBaseline = "alphabetic";
+      g.fillStyle = "#0a0a0a"; g.font = font; g.textBaseline = "alphabetic";
       const name = row.label ?? LEADS[lead], tx = (LEFT + from * MM_S + 1.2) * k, ty = (row.y - (mode === "full" ? 5.5 : 9)) * k;
-      g.lineWidth = 4; g.strokeStyle = "rgba(255,250,250,.9)"; g.strokeText(name, tx, ty); g.fillText(name, tx, ty);
-      g.strokeStyle = "#1b2150"; g.lineWidth = Math.max(1, 0.28 * k);
+      g.lineWidth = 4; g.strokeStyle = "rgba(255,255,255,.95)"; g.strokeText(name, tx, ty); g.fillText(name, tx, ty);
+      g.strokeStyle = "#0a0a0a"; g.lineWidth = Math.max(1, 0.28 * k);
       g.globalAlpha = 1;
     });
   });
@@ -96,7 +96,7 @@ export function paintSheet(g: CanvasRenderingContext2D, ecg: EcgSignals, mode: M
     layers.beats.forEach(({ at, odd }) => {
       const x = (LEFT + at * MM_S) * k;
       g.beginPath();
-      if (odd) { g.rect(x - 4, y * k - 4, 8, 8); g.fillStyle = "#c2183c"; } else { g.arc(x, y * k, 3.5, 0, 7); g.fillStyle = "#1b2150"; }
+      if (odd) { g.rect(x - 4, y * k - 4, 8, 8); g.fillStyle = "#e3122a"; } else { g.arc(x, y * k, 3.5, 0, 7); g.fillStyle = "#0a0a0a"; }
       g.fill();
     });
   }

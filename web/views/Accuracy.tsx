@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { CLASSES, CLASS_NAMES } from "@/lib/ecg";
 import { useStore, type ModelRecord } from "@/lib/store";
-import { font, INK, PETROL, RULE, SOFT, useCanvas } from "@/components/useCanvas";
+import { font, INK, MID, RULE, SOFT, useCanvas } from "@/components/useCanvas";
 
 function Learning({ model }: { model: ModelRecord }) {
   const [tip, setTip] = useState<{ x: number; text: string } | null>(null);
@@ -12,7 +12,7 @@ function Learning({ model }: { model: ModelRecord }) {
     const lo = 0.84, hi = 0.94, X = (e: number) => 38 + ((e - 1) / (rows.length - 1)) * (w - 140), Y = (v: number) => 8 + ((hi - v) / (hi - lo)) * (h - 32);
     g.font = font(13); g.textBaseline = "middle";
     [0.84, 0.88, 0.92].forEach((v) => { g.strokeStyle = RULE; g.beginPath(); g.moveTo(38, Y(v)); g.lineTo(w - 102, Y(v)); g.stroke(); g.fillStyle = SOFT; g.fillText(v.toFixed(2), 0, Y(v)); });
-    ([["val_full_10s", PETROL, "full 10 s"], ["val_paper_3x4", INK, "3 by 4 sheet"]] as const).forEach(([key, colour, label]) => {
+    ([["val_full_10s", MID, "full 10 s"], ["val_paper_3x4", INK, "3 by 4 sheet"]] as const).forEach(([key, colour, label]) => {
       g.beginPath(); rows.forEach((r, i) => { const y = Y(Math.max(lo, r[key])); if (i) g.lineTo(X(r.epoch), y); else g.moveTo(X(r.epoch), y); });
       g.strokeStyle = colour; g.lineWidth = 2; g.lineJoin = "round"; g.stroke();
       g.fillStyle = INK; g.fillText(label, w - 94, Y(rows[rows.length - 1][key]));
@@ -53,7 +53,7 @@ export function Accuracy() {
   const test = model.test[input], [lo, hi] = test.macro_auroc_ci95;
   return (
     <div className="wrap view solo">
-      <div className="head"><h1><span className="big-number">{test.macro_auroc.toFixed(3)}</span> average AUROC on {model.records.test.toLocaleString("en")} test ECGs</h1>
+      <div className="head"><h1>{test.macro_auroc.toFixed(3)} average AUROC on {model.records.test.toLocaleString("en")} test ECGs</h1>
         <p className="lede">The chance that the model scores a random ECG with a label above a random ECG without it. The 95% interval runs from {lo.toFixed(3)} to {hi.toFixed(3)}. No test patient was used in training.</p>
         <div className="segmented" role="group" aria-label="Input">
           <button aria-pressed={input === "paper_3x4"} onClick={() => setInput("paper_3x4")}>3 by 4 sheet</button>

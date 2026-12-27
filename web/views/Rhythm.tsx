@@ -5,7 +5,7 @@ import { AFTER, BEFORE } from "@/lib/beats";
 import { seek } from "@/lib/clock";
 import { FS } from "@/lib/ecg";
 import type { Ecg } from "@/lib/store";
-import { CARMINE, font, INK, RULE, SOFT, useCanvas } from "@/components/useCanvas";
+import { RED, font, INK, RULE, SOFT, useCanvas } from "@/components/useCanvas";
 
 export function Rhythm({ ecg }: { ecg: Ecg }) {
   const { beats, rr, rate } = ecg.rhythm, { cuts, typical } = ecg.shapes;
@@ -21,11 +21,11 @@ export function Rhythm({ ecg }: { ecg: Ecg }) {
       g.beginPath(); wave.forEach((v, i) => (i ? g.lineTo(X(i), Y(v)) : g.moveTo(X(i), Y(v))));
       g.strokeStyle = colour; g.lineWidth = width; g.stroke();
     };
-    cuts.filter((c) => c.similar).forEach((c) => line(c.wave, "rgba(27,33,80,.22)", 1.5));
+    cuts.filter((c) => c.similar).forEach((c) => line(c.wave, "rgba(10,10,10,.2)", 1.5));
     if (typical) line(typical, INK, 2.5);
-    odd.forEach((c) => line(c.wave, CARMINE, 2));
+    odd.forEach((c) => line(c.wave, RED, 2));
     const chosen = cuts.find((c) => c.index === picked);
-    if (chosen) line(chosen.wave, chosen.similar ? INK : CARMINE, 4);
+    if (chosen) line(chosen.wave, chosen.similar ? INK : RED, 4);
     g.fillStyle = SOFT; g.font = font(13);
     g.textAlign = "left"; g.fillText(`${-BEFORE * 2} ms`, 0, h - 4); g.textAlign = "center"; g.fillText("QRS", X(BEFORE), h - 4); g.textAlign = "right"; g.fillText(`${AFTER * 2} ms`, w, h - 4);
     g.textAlign = "left";
@@ -44,8 +44,8 @@ export function Rhythm({ ecg }: { ecg: Ecg }) {
   const longest = Math.max(...rr);
   return (
     <div className="wrap view">
-      <header className="head"><h1><span className="big-number">{Math.round(rate)}</span> beats per minute</h1><p className="lede">{beats.length} beats in 10 s, {Math.round(Math.min(...rr))} to {Math.round(longest)} ms apart. {odd.length ? `${odd.length} of ${cuts.length} complete beats ${odd.length === 1 ? "has" : "have"} a different shape from the rest.` : "All complete beats share one shape."}</p></header>
-      <section>
+      <header className="head"><h1>{Math.round(rate)} beats per minute</h1><p className="lede">{beats.length} beats in 10 s, {Math.round(Math.min(...rr))} to {Math.round(longest)} ms apart. {odd.length ? `${odd.length} of ${cuts.length} complete beats ${odd.length === 1 ? "has" : "have"} a different shape from the rest.` : "All complete beats share one shape."}</p></header>
+      <section className="stack-wide">
         <h2>Time between beats</h2>
         <ol className="intervals">
           {rr.map((v, i) => (
@@ -53,10 +53,11 @@ export function Rhythm({ ecg }: { ecg: Ecg }) {
               onPointerEnter={() => setPicked(i + 1)} onPointerLeave={() => setPicked(null)} onClick={() => seek(beats[i + 1] / FS - 0.2)}><span>{Math.round(v)}</span></button></li>
           ))}
         </ol>
+        <p className="reading">{longest / Math.min(...rr) < 1.15 ? `Even bars mean an even rhythm. The longest gap here is only ${Math.round((longest / Math.min(...rr) - 1) * 100)}% longer than the shortest.` : `Uneven bars mean an uneven rhythm. The longest gap here is ${Math.round((longest / Math.min(...rr) - 1) * 100)}% longer than the shortest.`}</p>
       </section>
       <div className="pair">
         <section><h2>Beats laid over each other</h2><div className="chart tall"><canvas ref={beatRef} role="img" aria-label={`${cuts.length} beats aligned, ${odd.length} with a different shape`} /></div>
-          <p className="legend"><i className="key ink" /> typical {odd.length > 0 && <><i className="key carmine" /> different shape</>}</p></section>
+          <p className="legend"><i className="key ink" /> typical {odd.length > 0 && <><i className="key red" /> different shape</>}</p></section>
         <section><h2>Each interval against the next</h2><div className="chart tall"><canvas ref={poincareRef} role="img" aria-label="Poincaré plot of beat intervals" /></div>
           <p className="legend">Points on the diagonal mean a steady rhythm.</p></section>
       </div>

@@ -35,7 +35,7 @@ export function Nav() {
     return () => { document.body.style.overflow = ""; window.removeEventListener("keydown", close); };
   }, [menu]);
   return (
-    <header className="nav" data-home={path === "/"}>
+    <header className="nav"><div className="wrap nav-in">
       <a className="skip" href="#main">Skip to the page</a>
       <Link href="/" className="brand" onClick={() => setMenu(false)}>CardioVision</Link>
       <nav className="nav-links" aria-label="Main">
@@ -60,7 +60,7 @@ export function Nav() {
           </motion.nav>
         )}
       </AnimatePresence>
-    </header>
+    </div></header>
   );
 }
 

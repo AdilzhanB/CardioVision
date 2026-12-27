@@ -5,7 +5,7 @@ import { CLASSES, inText, LEADS } from "@/lib/ecg";
 import { paintSheet, sheetSize } from "@/lib/sheet";
 import { describe, probe, useStore, type Ecg } from "@/lib/store";
 import { damaged, isDamaged, NO_DAMAGE, type Damage } from "@/lib/whatif";
-import { CARMINE, font, INK, RULE, SOFT, useCanvas } from "@/components/useCanvas";
+import { RED, font, INK, RULE, SOFT, useCanvas } from "@/components/useCanvas";
 import { ClassTabs } from "@/components/ClassTabs";
 import { useFlagged, Waiting } from "./Findings";
 
@@ -28,11 +28,11 @@ function Curve({ curve, kind, value, threshold, name }: { curve: number[][] | nu
     g.strokeStyle = INK; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(L, Y(threshold)); g.lineTo(w - R, Y(threshold)); g.stroke(); g.setLineDash([]);
     g.fillStyle = INK; g.fillText("threshold", w - R + 6, Y(threshold));
     if (!curve) return;
-    g.strokeStyle = CARMINE; g.lineWidth = 2; g.lineJoin = "round"; g.beginPath();
+    g.strokeStyle = RED; g.lineWidth = 2; g.lineJoin = "round"; g.beginPath();
     curve.forEach((s, i) => { const x = X(kind.min + ((kind.max - kind.min) * i) / (POINTS - 1)); if (i) g.lineTo(x, Y(s[target])); else g.moveTo(x, Y(s[target])); });
     g.stroke();
     const p = ((value - kind.min) / (kind.max - kind.min)) * (POINTS - 1), a = Math.floor(p), b = Math.min(POINTS - 1, a + 1), y = curve[a][target] + (curve[b][target] - curve[a][target]) * (p - a);
-    g.beginPath(); g.arc(X(value), Y(y), 5.5, 0, 7); g.fillStyle = CARMINE; g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 2; g.stroke();
+    g.beginPath(); g.arc(X(value), Y(y), 5.5, 0, 7); g.fillStyle = RED; g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 2; g.stroke();
   }, [curve, kind, value, threshold, target]);
   const [ref] = useCanvas(draw);
   return <canvas ref={ref} role="img" aria-label={`${name} score as ${kind.name.toLowerCase()} grows`} />;
@@ -71,7 +71,11 @@ export function WhatIf({ ecg }: { ecg: Ecg }) {
   const now = rows.map((r) => ({ ...r, now: scores?.[r.index] ?? r.score }));
   const changed = now.filter((r) => r.above !== r.now >= r.threshold), hurt = isDamaged(damage), ready = curve?.key === curveKey ? curve.data : null;
   const caught = after.problem ?? (after.armsSwapped && !ecg.armsSwapped ? "CardioVision notices: the arm electrodes look exchanged." : null);
-  const name = inText(CLASSES[target]);
+  const name = inText(CLASSES[target]), limit = rows[target].threshold;
+  // Where the score first changes sides, walking from an undamaged ECG in both directions.
+  const rest = NO_DAMAGE[kind], valueAt = (i: number) => slider.min + ((slider.max - slider.min) * i) / (POINTS - 1);
+  const home = ready ? ready.reduce((b, _, i) => (Math.abs(valueAt(i) - rest) < Math.abs(valueAt(b) - rest) ? i : b), 0) : 0;
+  const turns = ready?.flatMap((s, i) => ((s[target] >= limit) !== (ready[home][target] >= limit) ? [valueAt(i)] : [])).sort((a, b) => Math.abs(a - rest) - Math.abs(b - rest));
   return (
     <div className="wrap view whatif">
       <div className="head"><h1>{!hurt ? "Damage this ECG and watch the scores" : after.problem ? "This ECG would be refused" : changed.length ? `The answer changes: ${changed.map((r) => `${inText(r.id)} ${r.above ? "drops below" : "rises above"} its threshold`).join(", ")}` : "The answer holds"}</h1></div>
@@ -101,6 +105,7 @@ export function WhatIf({ ecg }: { ecg: Ecg }) {
         <h2 className="big">How much {slider.name.toLowerCase()} can it take?</h2>
         <ClassTabs />
         <div className="chart tall"><Curve curve={ready} kind={slider} value={damage[kind]} threshold={rows[target].threshold} name={name} /></div>
+        {turns && <p className="reading">{turns.length ? `The ${name} answer changes sides by about ${turns[0].toFixed(2)} ${slider.unit}.` : `The ${name} answer stays on the same side of its threshold across this whole range.`}</p>}
       </section>
       {failed && <p className="error" role="alert">The model could not score the damaged ECG. Reload the page to try again.</p>}
       <p className="status">Simulated damage on this one ECG. It shows where this answer breaks, not how often the model fails on real photos.</p>

@@ -4,11 +4,11 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { CLASSES, inText } from "@/lib/ecg";
 import { crowd, histogram, outcomeAt, type Scored } from "@/lib/screening";
 import { useStore } from "@/lib/store";
-import { CARMINE, font, INK, PETROL, RULE, SOFT, useCanvas } from "@/components/useCanvas";
+import { RED, font, INK, MID, PALE, RULE, SOFT, useCanvas } from "@/components/useCanvas";
 import { ClassTabs } from "@/components/ClassTabs";
 
 interface File { scores: number[][]; labels: string[] }
-const AMBER = "#d08a00", GREY = "#d5d8e6", BINS = 40;
+const BINS = 40;
 
 export function Screening() {
   const target = useStore((s) => s.target), model = useStore((s) => s.model);
@@ -24,12 +24,12 @@ export function Screening() {
   const people = useCallback((g: CanvasRenderingContext2D, w: number, h: number) => {
     if (!group) return;
     const columns = Math.max(20, Math.round(Math.sqrt((1000 * w) / h))), rows = Math.ceil(1000 / columns), step = Math.min(w / columns, h / rows), r = step * 0.36;
-    const kinds: [number, string, boolean][] = [[group.caught, PETROL, true], [group.missed, CARMINE, false], [group.alarms, AMBER, true], [group.cleared, GREY, true]];
+    const kinds: [number, string][] = [[group.caught, INK], [group.missed, RED], [group.alarms, MID], [group.cleared, PALE]];
     let n = 0;
-    kinds.forEach(([count, colour, solid]) => {
+    kinds.forEach(([count, colour]) => {
       for (let k = 0; k < count; k++, n++) {
-        g.beginPath(); g.arc((Math.floor(n / rows) + 0.5) * step, ((n % rows) + 0.5) * step, solid ? r : r - 0.75, 0, 7);
-        if (solid) { g.fillStyle = colour; g.fill(); } else { g.strokeStyle = colour; g.lineWidth = 2; g.stroke(); }
+        g.beginPath(); g.arc((Math.floor(n / rows) + 0.5) * step, ((n % rows) + 0.5) * step, r, 0, 7);
+        g.fillStyle = colour; g.fill();
       }
     });
   }, [group]);
@@ -38,8 +38,8 @@ export function Screening() {
     const mid = h / 2, most = Math.max(...bars.ill, ...bars.well), bar = w / BINS;
     bars.ill.forEach((v, i) => {
       const past = (i + 0.5) / BINS >= limit;
-      g.fillStyle = past ? PETROL : CARMINE; g.fillRect(i * bar + 1, mid - 1 - (v / most) * (mid - 18), bar - 2, (v / most) * (mid - 18));
-      g.fillStyle = past ? AMBER : GREY; g.fillRect(i * bar + 1, mid + 1, bar - 2, (bars.well[i] / most) * (mid - 18));
+      g.fillStyle = past ? INK : RED; g.fillRect(i * bar + 1, mid - 1 - (v / most) * (mid - 18), bar - 2, (v / most) * (mid - 18));
+      g.fillStyle = past ? MID : PALE; g.fillRect(i * bar + 1, mid + 1, bar - 2, (bars.well[i] / most) * (mid - 18));
     });
     g.strokeStyle = RULE; g.beginPath(); g.moveTo(0, mid); g.lineTo(w, mid); g.stroke();
     g.font = font(13); g.fillStyle = SOFT; g.fillText(`labelled ${name}`, 2, 12); g.fillText("not labelled", 2, h - 5);
@@ -54,7 +54,7 @@ export function Screening() {
       <div className="head"><h1>{group ? `Of 1,000 people, ${group.caught + group.missed} have ${name}. The model finds ${group.caught} and misses ${group.missed}.` : "What would it mean in a clinic?"}</h1>
         <ClassTabs /></div>
       <div className="people"><canvas ref={peopleRef} role="img" aria-label={group ? `${group.caught} found, ${group.missed} missed, ${group.alarms} false alarms, ${group.cleared} correctly cleared` : ""} /></div>
-      {group && <p className="legend"><i className="dot petrol" /> found ({group.caught}) <i className="dot hollow" /> missed ({group.missed}) <i className="dot amber" /> false alarm ({group.alarms}) <i className="dot pale" /> correctly cleared ({group.cleared})</p>}
+      {group && <p className="legend"><i className="dot black" /> found ({group.caught}) <i className="dot red" /> missed ({group.missed}) <i className="dot mid" /> false alarm ({group.alarms}) <i className="dot pale" /> correctly cleared ({group.cleared})</p>}
       <div className="split">
         <div className="stack">
           <p className="lede">{flagged ? `${flagged} people are flagged, and ${Math.round((group!.caught / flagged) * 100)}% of them really have it.` : "Nobody is flagged at this threshold."}</p>

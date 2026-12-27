@@ -20,7 +20,7 @@ function build(features: Float32Array) {
   const geometry = new THREE.PlaneGeometry(W, D, T - 1, ROWS - 1);
   geometry.rotateX(-Math.PI / 2);
   const p = geometry.attributes.position as THREE.BufferAttribute, colour = new Float32Array(p.count * 3);
-  const low = new THREE.Color("#fbeeee"), mid = new THREE.Color("#5fa3a8"), high = new THREE.Color("#0b3f52"), c = new THREE.Color();
+  const low = new THREE.Color("#f4f4f4"), mid = new THREE.Color("#bcbcbc"), high = new THREE.Color("#e3122a"), c = new THREE.Color();
   channels.forEach(({ x }, r) => {
     let lo = Infinity, hi = -Infinity;
     for (const v of x) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
@@ -44,7 +44,7 @@ function Terrain({ features }: { features: Float32Array }) {
   return (
     <group position={[0, -0.4, 0]}>
       <mesh geometry={geometry}><meshStandardMaterial vertexColors roughness={0.6} side={THREE.DoubleSide} /></mesh>
-      <mesh ref={plane} position={[0, H / 2, 0]} rotation={[0, Math.PI / 2, 0]}><planeGeometry args={[D, H * 1.15]} /><meshBasicMaterial color="#c2183c" transparent opacity={0.16} side={THREE.DoubleSide} depthWrite={false} /></mesh>
+      <mesh ref={plane} position={[0, H / 2, 0]} rotation={[0, Math.PI / 2, 0]}><planeGeometry args={[D, H * 1.15]} /><meshBasicMaterial color="#0a0a0a" transparent opacity={0.12} side={THREE.DoubleSide} depthWrite={false} /></mesh>
     </group>
   );
 }
@@ -55,14 +55,14 @@ export function Network() {
   return (
     <section className="block">
       <div className="wrap head"><h2 className="big">Inside the model</h2><p className="lede">Each ridge is one of the {ROWS} most active detectors in the last convolution layer, running left to right over the 10 seconds. Peaks show when a detector fired.</p></div>
-      <div className="stage full" role="img" aria-label="3D surface of activity in the model's last convolution layer over 10 seconds">
+      <div className="wrap"><div className="stage" role="img" aria-label="3D surface of activity in the model's last convolution layer over 10 seconds">
         <Canvas dpr={[1, 1.75]} camera={{ position: [2.4, 3.9, 6], fov: 42 }}>
           <ambientLight intensity={1.4} /><directionalLight position={[-4, 6, 3]} intensity={2.2} />
           <Terrain features={result.features} />
           <OrbitControls enablePan={false} enableZoom={false} />
         </Canvas>
-      </div>
-      <p className="wrap status">The red plane follows playback. On this device the model took {Math.round(result.ms)} ms.</p>
+      </div></div>
+      <p className="wrap status">The grey plane follows playback. On this device the model took {Math.round(result.ms)} ms.</p>
     </section>
   );
 }

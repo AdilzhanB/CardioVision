@@ -27,7 +27,8 @@ export function useCanvas(draw: Draw) {
   return [attach, paint] as const;
 }
 
-export const INK = "#1b2150", SOFT = "#6a6f8f", CARMINE = "#c2183c", PETROL = "#0f6e78", RULE = "#e3e3ec";
+/** Black and greys carry the data. Red is kept for the one thing to look at. */
+export const INK = "#0a0a0a", SOFT = "#666666", RED = "#e3122a", MID = "#8c8c8c", PALE = "#dcdcdc", RULE = "#e8e8e8";
 
 /** Canvas cannot read CSS variables, so resolve the font family once. */
 export function font(size: number, weight = 400) {

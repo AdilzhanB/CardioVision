@@ -6,7 +6,7 @@ import { useStore, type Ecg } from "@/lib/store";
 import { seek } from "@/lib/clock";
 import { ClassTabs } from "@/components/ClassTabs";
 import { HeartScene } from "@/components/HeartScene";
-import { font, INK, PETROL, SOFT, useCanvas } from "@/components/useCanvas";
+import { font, INK, RED, SOFT, useCanvas } from "@/components/useCanvas";
 
 const NAME = 40, SIDE = 92, HEAD = 4, FOOT = 20;
 
@@ -34,11 +34,11 @@ export function Evidence({ ecg }: { ecg: Ecg }) {
         const v = data.cells[l * 40 + i];
         if (Number.isNaN(v)) continue;
         const a = Math.max(0, v) / data.most;
-        g.fillStyle = a > 0.04 ? `rgba(15,110,120,${0.1 + 0.9 * a})` : "#eef0f4";
+        g.fillStyle = a > 0.04 ? `rgba(227,18,42,${0.1 + 0.9 * a})` : "#f3f3f3";
         g.fillRect(NAME + i * cw + 0.75, y + 1, cw - 1.5, rh - 2);
       }
       const drop = Math.max(0, data.leads[l]), bar = (drop / data.leadMost) * (SIDE - 48);
-      g.fillStyle = PETROL; g.beginPath(); g.roundRect(w - SIDE + 10, y + rh * 0.25, Math.max(1, bar), rh * 0.5, [0, 3, 3, 0]); g.fill();
+      g.fillStyle = RED; g.beginPath(); g.roundRect(w - SIDE + 10, y + rh * 0.25, Math.max(1, bar), rh * 0.5, [0, 3, 3, 0]); g.fill();
       if (drop >= data.leadMost * 0.5) { g.fillStyle = INK; g.fillText(drop.toFixed(2), w - SIDE + 15 + bar, y + rh / 2); }
     }
     g.fillStyle = SOFT;
@@ -52,7 +52,7 @@ export function Evidence({ ecg }: { ecg: Ecg }) {
   return (
     <div className="view">
       <div className="wrap head"><h1>{best.v >= 0.02 ? `Hiding lead ${best.l} lowers the ${name} score most, by ${best.v.toFixed(2)}` : `Hiding any single lead barely changes the ${name} score`}</h1><ClassTabs /></div>
-      <div className="wrap broad"><div className="chart heat">
+      <div className="wrap"><div className="chart heat">
         <canvas ref={ref} role="img" aria-label={`Score fall for ${name} when each quarter second of each lead is hidden`}
           onPointerMove={(e) => {
             const r = e.currentTarget.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
@@ -70,7 +70,7 @@ export function Evidence({ ecg }: { ecg: Ecg }) {
           }} />
         {tip && <div className="tip" style={{ left: tip.x, top: tip.y }}>{tip.text}</div>}
       </div></div>
-      <div className="wrap split"><p>Each cell shows how far the score falls when that quarter second of {ecg.kind === "digitized" ? "the traced page" : "the printed layout"} is replaced by a straight line. Darker means it mattered more. It shows what the model used, not where disease is.</p><details>
+      <div className="wrap split"><p>Each cell shows how far the score falls when that quarter second of {ecg.kind === "digitized" ? "the traced page" : "the printed layout"} is replaced by a straight line. Redder means it mattered more. It shows what the model used, not where disease is.</p><details>
         <summary>Show as a table</summary>
         <table><thead><tr><th>Lead</th><th>Score fall when hidden</th><th>Most sensitive moment</th></tr></thead>
           <tbody>{LEADS.map((l, i) => {
@@ -80,14 +80,15 @@ export function Evidence({ ecg }: { ecg: Ecg }) {
           })}</tbody></table>
       </details></div>
       <section className="block">
-        <div className="wrap head"><h2 className="big">Where those leads look</h2></div>
-        <div className="stage full tall-stage"><HeartScene glass={show.glass} leads={show.leads} loop={show.loop && !!ecg.loop} />
+        <div className="wrap head"><h2 className="big">Where those leads look</h2>
           <div className="stage-tools">
             <button className="tool" aria-pressed={show.loop} disabled={!ecg.loop} onClick={() => toggle("loop")}>Vector loop</button>
             <button className="tool" aria-pressed={show.leads} onClick={() => toggle("leads")}>Leads</button>
             <button className="tool" aria-pressed={show.glass} onClick={() => toggle("glass")}>See through</button>
-          </div></div>
-        <div className="wrap split"><p>Larger lead markers matter more to the {name} score. {ecg.loop && "The dark loop is the heart's electrical direction over one typical beat, estimated from 8 leads."}</p>
+          </div>
+        </div>
+        <div className="wrap"><div className="stage"><HeartScene glass={show.glass} leads={show.leads} loop={show.loop && !!ecg.loop} /></div></div>
+        <div className="wrap split"><p>Larger, redder lead markers matter more to the {name} score. {ecg.loop && "The dark loop is the heart's electrical direction over one typical beat, estimated from 8 leads."}</p>
           <p className="status">Drag to turn the heart. The anatomy is a reference heart, not this patient&apos;s, and the lead positions are schematic.</p></div>
       </section>
     </div>

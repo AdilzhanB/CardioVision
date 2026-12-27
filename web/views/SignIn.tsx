@@ -43,8 +43,8 @@ export function SignIn() {
 
   return (
     <div className="gate">
-      <Strip values={strip} className="gate-strip" colour="#c2183c" />
-      <div className="wrap gate-in">
+      <Strip values={strip} className="gate-strip" colour="#e3122a" />
+      <div className="stack">
         {!hasAccounts ? <><h1>Accounts are not connected</h1><p className="lede">This copy of the site runs without a database. Everything still works, and saved ECGs stay in this browser.</p><div><Link className="button primary" href="/library">Go to the library</Link></div></>
           : sent ? <><h1>Check your email</h1><p className="lede">If {sent} can be used, a link is on its way. Open it in this browser.</p><div><button className="button" onClick={() => { setSent(null); turn("in"); }}>Back to sign in</button></div></>
           : <>

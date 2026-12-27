@@ -10,7 +10,7 @@ import { font, INK, SOFT, useCanvas } from "@/components/useCanvas";
 import { useIntervals } from "./Measure";
 
 const FROM = PRE - 110, TO = PRE + 210;
-const GREY = "#9a9db5";
+const GREY = "#a3a3a3";
 
 /** Average distance between two beats, in mV, over QRS and T. */
 function gap(a: Measured, b: Measured, lead: number) {
@@ -29,7 +29,7 @@ function Beats({ before, after, lead, scale, most }: { before: Measured; after: 
       g.beginPath();
       for (let i = FROM; i < TO; i++) g.lineTo(X(i), Y(a[i]));
       for (let i = TO - 1; i >= FROM; i--) g.lineTo(X(i), Y(b[i]));
-      g.fillStyle = "rgba(15,110,120,.22)"; g.fill();
+      g.fillStyle = "rgba(227,18,42,.22)"; g.fill();
     }
     ([[a, GREY], [b, INK]] as const).forEach(([v, colour]) => {
       if (!v) return;

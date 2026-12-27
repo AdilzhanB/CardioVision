@@ -6,7 +6,6 @@ import { fromRecording, inText, parseCsv, type ClassId } from "@/lib/ecg";
 import { preparePhoto, tracePhoto, type Prepared } from "@/lib/photo";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ViewTransition } from "react";
 import { Strip } from "@/components/Strip";
 import { useSession } from "@/lib/session";
 import { loadEcg, OPEN, removeSaved, useStore } from "@/lib/store";
@@ -18,7 +17,7 @@ function Paper({ id, title, detail, values }: { id: string; title: string; detai
   return (
     <Link className="paper-row" href={ecgPath(id)}>
       <span className="paper-text"><strong>{title}</strong><span>{detail}</span></span>
-      <ViewTransition name={`strip-${id}`} share="grow" default="none"><span className="paper-strip"><Strip values={values} /></span></ViewTransition>
+      <span className="paper-strip"><Strip values={values} /></span>
     </Link>
   );
 }
