@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { More } from "@/components/More";
 import { FS, LEADS } from "@/lib/ecg";
 import { axisName, intervals, POST, PRE, type Marks } from "@/lib/measure";
 import { keepMarks, useStore, type Ecg } from "@/lib/store";
@@ -97,7 +98,7 @@ export function Measure({ ecg }: { ecg: Ecg }) {
   return (
     <div className="wrap view measure">
       <header className="head"><h1>{values.pr === null ? "No steady P wave" : `PR\u00a0${Math.round(values.pr)}`}, {`QRS\u00a0${Math.round(values.qrs)}`}{values.qtc === null ? "\u00a0ms, T wave end not clear" : `, QTc\u00a0${Math.round(values.qtc)}\u00a0ms`}</h1>
-        <p className="lede">{edited ? "Markers moved by hand." : "The average beat of all 12 leads, with its edges found automatically. Drag any marker to correct it."}</p></header>
+        <p className="lede">{edited ? "Markers moved by hand." : "The edges of the average beat were found automatically. Drag a marker to correct it."}</p></header>
       {ecg.armsSwapped && <p className="notice">Lead I looks like V6 upside down. The arm electrodes may be exchanged, and then the axis below is wrong.</p>}
       <div className="chart beat-plot" ref={plot}>
           <canvas ref={ref} role="img" aria-label="Average beat of all 12 leads laid over each other" />
@@ -111,7 +112,7 @@ export function Measure({ ecg }: { ecg: Ecg }) {
             );
           })}
         </div>
-        <div className="tools"><div className="lead-chips" role="group" aria-label="Isolate a lead">{LEADS.map((l, i) => <button key={l} className="tool" aria-pressed={focus === i} onClick={() => set({ focusLead: focus === i ? null : i })}>{l}</button>)}</div>
+        <div className="tools"><label className="picker">Show<select value={focus ?? ""} onChange={(e) => set({ focusLead: e.target.value === "" ? null : +e.target.value })}><option value="">all 12 leads</option>{LEADS.map((l, i) => <option key={l} value={i}>lead {l}</option>)}</select></label>
         <span className="spacer" />
         {edited && kept && JSON.stringify(kept.marks) !== JSON.stringify(edited) && <button className="link" onClick={() => void keepMarks()}>Keep these markers</button>}
         {edited && <button className="link" onClick={() => set({ marks: null })}>Restore automatic markers</button>}
@@ -131,7 +132,7 @@ export function Measure({ ecg }: { ecg: Ecg }) {
         </tbody>
       </table><AxisDial axis={values.axis} /></div>
       {known.length > 0 && <p className="reading">{outside.length ? `${outside.map((r) => `${r.name} is ${r.value! > r.range!.p95 ? "longer" : "shorter"} than in most normal test ECGs`).join(". ")}. Check its markers above before relying on it.` : "Every interval measured here falls where most normal test ECGs do."}</p>}
-      <p className="status">QT is {values.qt === null ? "not measured" : `${Math.round(values.qt)} ms before rate correction`}. QT is the least certain of the three. Use the ranges shown here, because other machines place the edges differently.</p>
+      <div className="mores"><More title="How certain are these numbers?"><p>QT is {values.qt === null ? "not measured" : `${Math.round(values.qt)} ms before rate correction`}. It is the least certain of the three, because the end of the T wave is gradual. Compare with the ranges shown here: other machines place the edges differently.</p></More></div>
     </div>
   );
 }

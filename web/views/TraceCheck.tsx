@@ -1,12 +1,13 @@
 "use client";
 
 import { useCallback } from "react";
+import { More } from "@/components/More";
 import { FS, QUARTER } from "@/lib/ecg";
 import { MAX_MISMATCH } from "@/lib/quality";
 import type { Ecg } from "@/lib/store";
 import { RED, font, INK, RULE, SOFT, useCanvas } from "@/components/useCanvas";
 
-export function TraceCheck({ ecg }: { ecg: Ecg }) {
+function Overlay({ ecg }: { ecg: Ecg }) {
   const { printed, strip } = ecg.signals.raw;
   const draw = useCallback((g: CanvasRenderingContext2D, w: number, h: number) => {
     const a = printed[1], b = strip.subarray(0, QUARTER), all = [...a, ...b], hi = Math.max(...all) + 0.1, lo = Math.min(...all) - 0.1;
@@ -21,11 +22,14 @@ export function TraceCheck({ ecg }: { ecg: Ecg }) {
     g.fillStyle = SOFT; g.font = font(13); g.fillText("0 s", 0, h - 4); g.textAlign = "right"; g.fillText("2.5 s", w, h - 4); g.textAlign = "left";
   }, [printed, strip, ecg.checks]);
   const [ref] = useCanvas(draw);
+  return <div className="chart tall"><canvas ref={ref} role="img" aria-label="Lead II from its row drawn over the same seconds of the rhythm strip" /></div>;
+}
+
+export function TraceCheck({ ecg }: { ecg: Ecg }) {
   const passed = ecg.checks.every((c) => c.passed);
   return (
-    <section className="wrap block" id="trace-check">
-      <h2 className="big">{passed ? "The trace agrees with itself" : `Look at the page near ${ecg.checks.find((c) => !c.passed)!.at.toFixed(1)} s`}</h2>
-      <div className="chart tall"><canvas ref={ref} role="img" aria-label="Lead II from its row drawn over the same seconds of the rhythm strip" /></div>
+    <More id="trace-check" start={!passed} title={passed ? "The trace agrees with itself" : `Look at the page near ${ecg.checks.find((c) => !c.passed)!.at.toFixed(1)} s`}>
+      <Overlay ecg={ecg} />
       <p className="legend"><i className="key red" /> lead II in its row <i className="key pale" /> same seconds on the rhythm strip</p>
       <div className="split"><p className="lede">A 12-lead sheet prints lead II twice, and lead I plus lead III must equal lead II. A stain, fold or pen mark breaks that.</p>
       <table>
@@ -33,6 +37,6 @@ export function TraceCheck({ ecg }: { ecg: Ecg }) {
         <tbody>{ecg.checks.map((c) => <tr key={c.name}><td>{c.name}</td><td>{c.mismatch.toFixed(2)} mV</td><td>{c.passed ? "Agrees" : `Differs at ${c.at.toFixed(1)} s`}</td></tr>)}</tbody>
       </table></div>
       <p className="status">A gap over {MAX_MISMATCH} mV held for 60 ms is flagged. Marks on V1 to V6 cannot be caught this way.</p>
-    </section>
+    </More>
   );
 }

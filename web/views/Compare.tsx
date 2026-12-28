@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo } from "react";
+import { More } from "@/components/More";
 import { CLASS_NAMES, CLASSES, LEADS } from "@/lib/ecg";
 import { axisName, intervals, PRE, type Measured } from "@/lib/measure";
 import { setEarlier, useStore, type Earlier, type Ecg } from "@/lib/store";
@@ -83,13 +84,13 @@ function Body({ ecg, earlier }: { ecg: Ecg; earlier: Earlier }) {
       <div className="head"><h1>{view ? view.gaps[view.most] < 0.01 ? "The two ECGs have the same beat shape" : `The beat changed most in lead ${LEADS[view.most]}` : "One of the ECGs has no steady beat to compare"}</h1>
       <p className="legend"><i className="key pale" /> {earlier.ecg.title} <i className="key ink" /> now: {ecg.title} <i className="swatch" /> difference</p></div>
       {view && a && b && <div className="beat-grid">{[0, 3, 6, 9, 1, 4, 7, 10, 2, 5, 8, 11].map((lead) => <Beats key={lead} before={a} after={b} lead={lead} scale={view.scale} most={view.most === lead && view.gaps[lead] >= 0.01} />)}</div>}
-      <div className="split">
-        <table><thead><tr><th>Measured</th><th>Earlier</th><th>Now</th><th>Change</th></tr></thead><tbody>{rows.map(([n, x, y, d]) => <tr key={n}><td>{n}</td><td>{x}</td><td>{y}</td><td>{d}</td></tr>)}</tbody></table>
+      <table><thead><tr><th>Measured</th><th>Earlier</th><th>Now</th><th>Change</th></tr></thead><tbody>{rows.map(([n, x, y, d]) => <tr key={n}><td>{n}</td><td>{x}</td><td>{y}</td><td>{d}</td></tr>)}</tbody></table>
+      <div className="mores"><More title="How the model scores changed">
         <table><thead><tr><th>Model score</th><th>Earlier</th><th>Now</th></tr></thead><tbody>{CLASSES.map((c, i) => {
           const t = model?.thresholds[c] ?? 1, cell = (s: number | undefined) => (s === undefined ? "…" : <span data-above={s >= t} className="score-cell">{s.toFixed(2)}{s >= t && " above"}</span>);
           return <tr key={c}><td>{CLASS_NAMES[c]}</td><td>{earlier.ecg.problem ? "Not scored" : cell(earlier.scores?.[i])}</td><td>{ecg.problem ? "Not scored" : cell(result?.scores[i])}</td></tr>;
         })}</tbody></table>
-      </div>
+      </More></div>
       {ecg.entry?.id === "pair-after" && earlier.ecg.entry?.id === "pair-before" && <p className="status">PTB-XL labels the first ECG normal and the second an inferior infarction. This patient was picked because the model reads both correctly. For other patients in the test set it does not always do so.</p>}
       <p className="status">Electrode placement, posture and heart rate also change the beat shape, so a difference is a reason to look, not a finding.</p>
     </>
@@ -101,8 +102,8 @@ export function Compare({ ecg }: { ecg: Ecg }) {
   const pair = () => { void setEarlier("pair-before"); router.push(ecgPath("pair-after", "compare")); };
   return (
     <div className="wrap view compare">
-      {!earlier && <div className="head"><h1>Has anything changed?</h1><p className="lede">Choose an earlier ECG to lay it under this one. ECGs you save in the Library appear in the list.</p></div>}
-      <div className="tools"><Source ecg={ecg} /><button className="link" onClick={pair}>Show one patient, 18 days apart</button></div>
+      {!earlier && <div className="head"><h1>Has anything changed?</h1><p className="lede">Choose an earlier ECG to lay it under this one.</p></div>}
+      <div className="tools"><Source ecg={ecg} /><button className="link" onClick={pair}>Or see one patient, 18 days apart</button></div>
       {earlier && <Body ecg={ecg} earlier={earlier} />}
     </div>
   );

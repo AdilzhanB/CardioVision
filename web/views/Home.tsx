@@ -29,7 +29,7 @@ const phaseAt = (b: Beat, t: number) => (t < b.p || t > b.t ? -1 : t < b.on ? 0 
 
 /** One beat drawn slowly. The part under the pen is red here and in the heart beside it. */
 function BeatChart({ beat }: { beat: Beat }) {
-  const [phase, setPhase] = useState(-1), playing = useStore((s) => s.playing);
+  const [phase, setPhase] = useState(0), playing = useStore((s) => s.playing);
   const draw = useCallback((g: CanvasRenderingContext2D, w: number, h: number) => {
     const [from, to] = windowOf(beat), part = beat.strip.subarray(Math.floor(from * FS), Math.ceil(to * FS)), hi = Math.max(...part), lo = Math.min(...part);
     const X = (t: number) => ((t - from) / (to - from)) * w, Y = (v: number) => 30 + ((hi - v) / (hi - lo)) * (h - 40), now = phaseAt(beat, clock.t);
@@ -51,7 +51,7 @@ function BeatChart({ beat }: { beat: Beat }) {
   const [ref, paint] = useCanvas(draw);
   useClock((t) => {
     const [from, to] = windowOf(beat);
-    if (t < from || t > to) seek(from); else { paint(); setPhase(phaseAt(beat, t)); }
+    if (t < from || t > to) seek(from); else { paint(); const now = phaseAt(beat, t); if (now >= 0) setPhase(now); }
   });
   useEffect(() => {
     clock.speed = 0.22;
@@ -60,23 +60,23 @@ function BeatChart({ beat }: { beat: Beat }) {
   }, [beat]);
   const show = (from: number, to: number, k: number) => { play(false); seek(from + (to - from) * k); };
   const steps = [
-    { title: "Upper chambers squeeze", text: `The signal takes ${Math.round(beat.pr)} ms to reach the lower chambers. This is the PR interval.`, go: () => show(beat.p, beat.on, 0.45) },
-    { title: "Lower chambers fire", text: `All of the big muscle is triggered within ${Math.round(beat.qrs)} ms. A wide QRS means one side is late.`, go: () => show(beat.on, beat.off, 0.6) },
-    { title: "The muscle resets", text: `Firing and recovery together take ${Math.round(beat.qt)} ms. This is the QT interval.`, go: () => show(beat.off, beat.t, 0.5) },
+    { name: "P", title: "Upper chambers squeeze.", text: `The signal needs ${Math.round(beat.pr)} ms to reach the lower chambers, the PR interval.`, go: () => show(beat.p, beat.on, 0.45) },
+    { name: "QRS", title: "Lower chambers fire.", text: `The big muscle is triggered within ${Math.round(beat.qrs)} ms. A wide QRS means one side is late.`, go: () => show(beat.on, beat.off, 0.6) },
+    { name: "T", title: "The muscle resets.", text: `Firing and recovery together take ${Math.round(beat.qt)} ms, the QT interval.`, go: () => show(beat.off, beat.t, 0.5) },
   ];
   return (
-    <section className="wrap beat" aria-label="One heartbeat, step by step">
+    <div className="beat">
       <div className="beat-chart"><canvas ref={ref} role="img" aria-label="One beat of a normal ECG with its P wave, QRS complex and T wave" /></div>
-      <div className="beat-steps">{steps.map((s, i) => <button key={s.title} data-now={phase === i} onClick={s.go}><strong>{s.title}</strong><span>{s.text}</span></button>)}</div>
-      <div className="beat-foot">
-        <button className="tool row" onClick={() => play(!playing)}>{playing ? <PauseIcon size={15} weight="fill" /> : <PlayIcon size={15} weight="fill" />}{playing ? "Pause" : "Play"}</button>
-        <p className="status">A real beat from a normal ECG, slowed about 5 times. In the heart above, the working chamber turns red.</p>
+      <div className="tools">
+        <button className="tool" aria-label={playing ? "Pause" : "Play"} onClick={() => play(!playing)}>{playing ? <PauseIcon size={16} weight="fill" /> : <PlayIcon size={16} weight="fill" />}</button>
+        <div className="segmented" role="group" aria-label="Part of the beat">{steps.map((s, i) => <button key={s.name} aria-pressed={phase === i} onClick={s.go}>{s.name}</button>)}</div>
       </div>
-    </section>
+      <p className="beat-text"><strong>{steps[phase].title}</strong> {steps[phase].text}</p>
+    </div>
   );
 }
 
-interface Figures { beat: { wave: number[]; marks: number[] }; pair: { lead: string; before: number[]; after: number[] }; why: number[]; rr: number[]; stress: number[] }
+interface Figures { beat: { wave: number[]; marks: number[] }; why: number[]; rr: number[] }
 
 /** Lines stretched to any width while the stroke keeps its thickness. */
 function Lines({ lines, children }: { lines: { values: number[]; colour: string }[]; children?: React.ReactNode }) {
@@ -93,15 +93,12 @@ function Bars({ values, red }: { values: number[]; red: (v: number) => boolean }
   return <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>{values.map((v, i) => { const h = Math.max(1.5, (Math.max(0, v) / most) * 94); return <rect key={i} x={i * step + step * 0.12} width={step * 0.76} y={100 - h} height={h} fill={red(v) ? RED : "#c4c4c4"} />; })}</svg>;
 }
 
-function Tools({ f, missed }: { f: Figures; missed: number[] | undefined }) {
+function Tools({ f }: { f: Figures }) {
   const most = Math.max(...f.why), longest = Math.max(...f.rr);
   const tools = [
     { href: ecgPath("normal", "measure"), name: "Measure a beat", text: "Four edges give PR, QRS and QTc. Drag any of them.", figure: <Lines lines={[{ values: f.beat.wave, colour: INK }]}>{f.beat.marks.map((x) => <line key={x} x1={x * 100} x2={x * 100} y1="0" y2="100" stroke={RED} strokeWidth="1.25" vectorEffect="non-scaling-stroke" />)}</Lines> },
     { href: ecgPath("afib", "rhythm"), name: "See the rhythm", text: "Each bar is the wait between two beats. Red marks the longest, here in atrial fibrillation.", figure: <Bars values={f.rr} red={(v) => v === longest} /> },
     { href: ecgPath("inferior-mi", "why"), name: "Ask why", text: "Each bar is a lead. The red one moved this infarction score most.", figure: <Bars values={f.why} red={(v) => v === most} /> },
-    { href: ecgPath("pair-after", "compare"), name: "Compare over time", text: `One patient, 18 days apart. The red beat is the later one, in lead ${f.pair.lead}.`, figure: <Lines lines={[{ values: f.pair.before, colour: "#a3a3a3" }, { values: f.pair.after, colour: RED }]} /> },
-    { href: ecgPath("lbbb", "stress"), name: "Break it on purpose", text: "Add noise until the answer changes, and learn where it stops being safe.", figure: <Lines lines={[{ values: f.stress, colour: INK }]} /> },
-    { href: "/practice", name: "Read against the model", text: "You go first on sixty ECGs. It gets some wrong, like the one drawn here.", figure: missed && <Lines lines={[{ values: missed, colour: INK }]} /> },
   ];
   return <div className="tools-grid">{tools.map((t) => <Link key={t.name} href={t.href}><span className="figure">{t.figure}</span><h3>{t.name}</h3><span>{t.text}</span></Link>)}</div>;
 }
@@ -109,7 +106,7 @@ function Tools({ f, missed }: { f: Figures; missed: number[] | undefined }) {
 const fetched = <T,>(url: string, set: (v: T) => void) => { fetch(url).then((r) => (r.ok ? r.json() : Promise.reject())).then(set).catch(() => {}); };
 
 export function Home() {
-  const model = useStore((s) => s.model), previews = useStore((s) => s.previews);
+  const model = useStore((s) => s.model);
   const [page, setPage] = useState<TracedPage | null>(null), [figures, setFigures] = useState<Figures | null>(null), [beat, setBeat] = useState<Beat | null>(null);
   const heart = useRef<HTMLDivElement>(null), [seen, setSeen] = useState(true);
   useEffect(() => {
@@ -125,25 +122,23 @@ export function Home() {
       <section className="wrap hero">
         <div className="hero-text">
           <h1>Read a paper ECG with your phone</h1>
-          <p>Photograph a printed ECG. Measure it, score it, and see why the model gave that score.</p>
-          <div className="row"><Link className="button primary" href="/library">Open an ECG</Link><Link className="button" href="/ecg/photo">See an example</Link></div>
+          <div className="stack"><p>Photograph the printout. Get the signal back, five scores, and the reason behind each one.</p>
+          <div className="row"><Link className="button primary" href="/upload">Upload an ECG</Link><Link className="button" href="/ecg/photo">See an example</Link></div></div>
         </div>
+        <div className="hero-trace">{page && <PhotoTrace page={page} />}<p className="status">A real printout. Drag to see the line the site traced from it.</p></div>
+      </section>
+      <section className="wrap home-block"><h2 className="big">What you find out</h2>{figures && <Tools f={figures} />}</section>
+      <section className="wrap home-block heart-beat">
         <div className="hero-heart" ref={heart} aria-hidden><HeartScene beats={beat ? [beat.at] : []} controls={false} paused={!seen} /></div>
+        <div className="stack-wide"><h2 className="big">What one heartbeat draws</h2>{beat ? <BeatChart beat={beat} /> : <div className="beat"><div className="beat-chart" /></div>}</div>
       </section>
-      {beat ? <BeatChart beat={beat} /> : <div className="wrap beat"><div className="beat-chart" /></div>}
-      <section className="wrap home-block">
-        <div className="split"><h2 className="big">From photo to signal</h2><p>The page is flattened and the ink is followed line by line. Drag across the photo to see the traced line in red.</p></div>
-        {page && <PhotoTrace page={page} />}
-        <p className="reading">A sheet prints lead II twice, so the trace can be checked against itself. On this page a pen mark makes the two disagree near 2.2 seconds, and the site says so.</p>
-      </section>
-      <section className="wrap home-block"><h2 className="big">What you can do with it</h2>{figures && <Tools f={figures} missed={previews.missed} />}</section>
       {mi && caught !== undefined && (
         <section className="wrap home-block split">
           <div className="hundred" role="img" aria-label={`${caught} of 100 dots are black, ${100 - caught} are red`}>{Array.from({ length: 100 }, (_, i) => <i key={i} data-miss={i >= caught} />)}</div>
           <div className="stack">
             <h2 className="big">Of 100 ECGs with an infarction, it finds {caught} and misses {100 - caught}</h2>
-            <p>Measured on {mi.positives} infarction ECGs from patients the model never saw, drawn as sheets from clean signals. Accuracy on real phone photos has not been measured, so a score is a reason to look, never a diagnosis.</p>
-            <Link className="link" href="/accuracy">See every result and limit</Link>
+            <p>Measured on patients it never saw, using clean printed sheets. Real phone photos have not been measured, so a score is a reason to look, never a diagnosis.</p>
+            <Link className="link" href="/accuracy">See all test results</Link>
           </div>
         </section>
       )}

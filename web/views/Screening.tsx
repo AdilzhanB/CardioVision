@@ -1,14 +1,33 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { ModelTabs } from "@/components/ModelTabs";
+import { More } from "@/components/More";
 import { CLASSES, inText } from "@/lib/ecg";
 import { crowd, histogram, outcomeAt, type Scored } from "@/lib/screening";
 import { useStore } from "@/lib/store";
 import { RED, font, INK, MID, PALE, RULE, SOFT, useCanvas } from "@/components/useCanvas";
-import { ClassTabs } from "@/components/ClassTabs";
+import { ClassPicker } from "@/components/ClassPicker";
 
 interface File { scores: number[][]; labels: string[] }
 const BINS = 40;
+
+/** Test scores with the label above the line and without it below. */
+function Spread({ bars, limit, name }: { bars: ReturnType<typeof histogram>; limit: number; name: string }) {
+  const draw = useCallback((g: CanvasRenderingContext2D, w: number, h: number) => {
+    const mid = h / 2, most = Math.max(...bars.ill, ...bars.well), bar = w / BINS;
+    bars.ill.forEach((v, i) => {
+      const past = (i + 0.5) / BINS >= limit;
+      g.fillStyle = past ? INK : RED; g.fillRect(i * bar + 1, mid - 1 - (v / most) * (mid - 18), bar - 2, (v / most) * (mid - 18));
+      g.fillStyle = past ? MID : PALE; g.fillRect(i * bar + 1, mid + 1, bar - 2, (bars.well[i] / most) * (mid - 18));
+    });
+    g.strokeStyle = RULE; g.beginPath(); g.moveTo(0, mid); g.lineTo(w, mid); g.stroke();
+    g.font = font(13); g.fillStyle = SOFT; g.fillText(`labelled ${name}`, 2, 12); g.fillText("not labelled", 2, h - 5);
+    g.strokeStyle = INK; g.lineWidth = 2; g.beginPath(); g.moveTo(limit * w, 0); g.lineTo(limit * w, h); g.stroke();
+  }, [bars, limit, name]);
+  const [ref] = useCanvas(draw);
+  return <div className="chart tall"><canvas ref={ref} role="img" aria-label={`Scores of test recordings with and without ${name}`} /></div>;
+}
 
 export function Screening() {
   const target = useStore((s) => s.target), model = useStore((s) => s.model);
@@ -33,26 +52,15 @@ export function Screening() {
       }
     });
   }, [group]);
-  const spread = useCallback((g: CanvasRenderingContext2D, w: number, h: number) => {
-    if (!bars) return;
-    const mid = h / 2, most = Math.max(...bars.ill, ...bars.well), bar = w / BINS;
-    bars.ill.forEach((v, i) => {
-      const past = (i + 0.5) / BINS >= limit;
-      g.fillStyle = past ? INK : RED; g.fillRect(i * bar + 1, mid - 1 - (v / most) * (mid - 18), bar - 2, (v / most) * (mid - 18));
-      g.fillStyle = past ? MID : PALE; g.fillRect(i * bar + 1, mid + 1, bar - 2, (bars.well[i] / most) * (mid - 18));
-    });
-    g.strokeStyle = RULE; g.beginPath(); g.moveTo(0, mid); g.lineTo(w, mid); g.stroke();
-    g.font = font(13); g.fillStyle = SOFT; g.fillText(`labelled ${name}`, 2, 12); g.fillText("not labelled", 2, h - 5);
-    g.strokeStyle = INK; g.lineWidth = 2; g.beginPath(); g.moveTo(limit * w, 0); g.lineTo(limit * w, h); g.stroke();
-  }, [bars, limit, name]);
-  const [peopleRef] = useCanvas(people), [spreadRef] = useCanvas(spread);
+  const [peopleRef] = useCanvas(people);
   if (failed) return <div className="wrap view solo"><h1>The test scores did not load</h1><p className="lede">Check the connection and reload the page.</p></div>;
 
   const flagged = group ? group.caught + group.alarms : 0;
   return (
     <div className="wrap view solo screening">
+      <ModelTabs on="clinic" />
       <div className="head"><h1>{group ? `Of 1,000 people, ${group.caught + group.missed} have ${name}. The model finds ${group.caught} and misses ${group.missed}.` : "What would it mean in a clinic?"}</h1>
-        <ClassTabs /></div>
+        <ClassPicker /></div>
       <div className="people"><canvas ref={peopleRef} role="img" aria-label={group ? `${group.caught} found, ${group.missed} missed, ${group.alarms} false alarms, ${group.cleared} correctly cleared` : ""} /></div>
       {group && <p className="legend"><i className="dot black" /> found ({group.caught}) <i className="dot red" /> missed ({group.missed}) <i className="dot mid" /> false alarm ({group.alarms}) <i className="dot pale" /> correctly cleared ({group.cleared})</p>}
       <div className="split">
@@ -66,9 +74,10 @@ export function Screening() {
           {limit !== standard && <button className="link" onClick={() => setLimits({ ...limits, [target]: standard })}>Return to {standard.toFixed(2)}</button>}
         </div>
       </div>
-      <section className="block"><h2 className="big">Where the threshold cuts</h2>
-        <div className="chart tall"><canvas ref={spreadRef} role="img" aria-label={`Scores of test recordings with and without ${name}`} /></div></section>
-      <p className="status">A calculation from hospital recordings, printed from clean signals. Real screening would meet different people and real photos, so expect different numbers. Moving the threshold here does not change the scores of any ECG.</p>
+      <div className="mores">
+        <More title="Where does the threshold cut?">{bars && <Spread bars={bars} limit={limit} name={name} />}</More>
+        <More title="What this leaves out"><p>These are hospital recordings, printed from clean signals. Real screening would meet different people and real photos, so expect different numbers. Moving the threshold here does not change the scores of any ECG.</p></More>
+      </div>
     </div>
   );
 }

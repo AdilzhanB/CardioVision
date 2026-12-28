@@ -1,10 +1,11 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
+import { More } from "@/components/More";
 import { CLASSES, inText, LEADS, LEAD_QUARTER, RHYTHM_LEAD } from "@/lib/ecg";
 import { useStore, type Ecg } from "@/lib/store";
 import { seek } from "@/lib/clock";
-import { ClassTabs } from "@/components/ClassTabs";
+import { ClassPicker } from "@/components/ClassPicker";
 import { HeartScene } from "@/components/HeartScene";
 import { font, INK, RED, SOFT, useCanvas } from "@/components/useCanvas";
 
@@ -14,7 +15,7 @@ export function Evidence({ ecg }: { ecg: Ecg }) {
   const evidence = useStore((s) => s.evidence), progress = useStore((s) => s.evidenceProgress), target = useStore((s) => s.target);
   const result = useStore((s) => s.result), set = useStore((s) => s.set);
   const [tip, setTip] = useState<{ x: number; y: number; text: string } | null>(null);
-  const [show, setShow] = useState({ loop: true, leads: true, glass: true });
+  const [place, setPlace] = useState<"sheet" | "heart">("sheet"), [show, setShow] = useState({ loop: true, leads: true, glass: true });
   const toggle = (key: keyof typeof show) => setShow((v) => ({ ...v, [key]: !v[key] }));
   const name = inText(CLASSES[target]);
   const data = useMemo(() => {
@@ -51,7 +52,17 @@ export function Evidence({ ecg }: { ecg: Ecg }) {
   const best = LEADS.map((l, i) => ({ l, v: data.leads[i] })).sort((a, b) => b.v - a.v)[0];
   return (
     <div className="view">
-      <div className="wrap head"><h1>{best.v >= 0.02 ? `Hiding lead ${best.l} lowers the ${name} score most, by ${best.v.toFixed(2)}` : `Hiding any single lead barely changes the ${name} score`}</h1><ClassTabs /></div>
+      <div className="wrap head"><h1>{best.v >= 0.02 ? `Hiding lead ${best.l} lowers the ${name} score most, by ${best.v.toFixed(2)}` : `Hiding any single lead barely changes the ${name} score`}</h1></div>
+      <div className="wrap tools"><ClassPicker /><div className="segmented" role="group" aria-label="Show">
+        <button aria-pressed={place === "sheet"} onClick={() => setPlace("sheet")}>On the ECG</button>
+        <button aria-pressed={place === "heart"} onClick={() => setPlace("heart")}>On the heart</button>
+      </div>
+      {place === "heart" && <><span className="spacer" />
+        <button className="tool" aria-pressed={show.loop} disabled={!ecg.loop} onClick={() => toggle("loop")}>Vector loop</button>
+        <button className="tool" aria-pressed={show.leads} onClick={() => toggle("leads")}>Leads</button>
+        <button className="tool" aria-pressed={show.glass} onClick={() => toggle("glass")}>See through</button></>}
+      </div>
+      {place === "sheet" ? <>
       <div className="wrap"><div className="chart heat">
         <canvas ref={ref} role="img" aria-label={`Score fall for ${name} when each quarter second of each lead is hidden`}
           onPointerMove={(e) => {
@@ -70,27 +81,19 @@ export function Evidence({ ecg }: { ecg: Ecg }) {
           }} />
         {tip && <div className="tip" style={{ left: tip.x, top: tip.y }}>{tip.text}</div>}
       </div></div>
-      <div className="wrap split"><p>Each cell shows how far the score falls when that quarter second of {ecg.kind === "digitized" ? "the traced page" : "the printed layout"} is replaced by a straight line. Redder means it mattered more. It shows what the model used, not where disease is.</p><details>
-        <summary>Show as a table</summary>
+      <div className="wrap why-note"><p className="reading">Redder means the score fell further when that quarter second was replaced by a straight line. It shows what the model used, not where disease is.</p></div>
+      <div className="wrap mores"><More title="Show as a table">
         <table><thead><tr><th>Lead</th><th>Score fall when hidden</th><th>Most sensitive moment</th></tr></thead>
           <tbody>{LEADS.map((l, i) => {
             const from = i === RHYTHM_LEAD ? 0 : LEAD_QUARTER[i] * 10, row = Array.from(data.cells.subarray(i * 40 + from, i * 40 + from + (i === RHYTHM_LEAD ? 40 : 10)));
             const top = row.indexOf(Math.max(...row));
             return <tr key={l}><td>{l}</td><td>{data.leads[i].toFixed(3)}</td><td>{((from + top) / 4).toFixed(2)} s</td></tr>;
           })}</tbody></table>
-      </details></div>
-      <section className="block">
-        <div className="wrap head"><h2 className="big">Where those leads look</h2>
-          <div className="stage-tools">
-            <button className="tool" aria-pressed={show.loop} disabled={!ecg.loop} onClick={() => toggle("loop")}>Vector loop</button>
-            <button className="tool" aria-pressed={show.leads} onClick={() => toggle("leads")}>Leads</button>
-            <button className="tool" aria-pressed={show.glass} onClick={() => toggle("glass")}>See through</button>
-          </div>
-        </div>
-        <div className="wrap"><div className="stage"><HeartScene glass={show.glass} leads={show.leads} loop={show.loop && !!ecg.loop} /></div></div>
-        <div className="wrap split"><p>Larger, redder lead markers matter more to the {name} score. {ecg.loop && "The dark loop is the heart's electrical direction over one typical beat, estimated from 8 leads."}</p>
-          <p className="status">Drag to turn the heart. The anatomy is a reference heart, not this patient&apos;s, and the lead positions are schematic.</p></div>
-      </section>
+      </More></div>
+      </> : <>
+      <div className="wrap"><div className="stage"><HeartScene glass={show.glass} leads={show.leads} loop={show.loop && !!ecg.loop} /></div></div>
+      <div className="wrap why-note"><p className="reading">Larger, redder markers are the leads that mattered more to the {name} score. {show.loop && ecg.loop && "The dark loop is the heart's electrical direction over one beat. "}Drag to turn it. This is a reference heart, not the patient&apos;s.</p></div>
+      </>}
     </div>
   );
 }

@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { ModelTabs } from "@/components/ModelTabs";
+import { More } from "@/components/More";
 import { CLASSES, CLASS_NAMES } from "@/lib/ecg";
 import { useStore, type ModelRecord } from "@/lib/store";
 import { font, INK, MID, RULE, SOFT, useCanvas } from "@/components/useCanvas";
@@ -34,15 +36,14 @@ function Measurements({ input }: { input: "paper_3x4" | "full_10s" }) {
   if (!all) return null;
   const m = all[input];
   return (
-    <section className="block">
-      <h2 className="big">Measurements against the labels</h2>
+    <More title="Are the measurements right?">
       <table><thead><tr><th>Measurement</th><th>Separates</th><th>AUROC</th><th>ECGs with it</th></tr></thead><tbody>
         <tr><td>PR interval</td><td>First-degree block</td><td>{m.pr_auroc_first_degree_block.toFixed(3)}</td><td>{m.pr_first_degree_block.n}</td></tr>
         <tr><td>QRS duration</td><td>Bundle branch block</td><td>{m.qrs_auroc_bundle_block.toFixed(3)}</td><td>{m.qrs_bundle_block.n}</td></tr>
         <tr><td>QTc</td><td>Long QT</td><td>{m.qtc_auroc_long_qt.toFixed(3)}</td><td>{m.long_qt.n}, too few to be sure</td></tr>
       </tbody></table>
       <p className="status">The arm electrode check catches {Math.round(m.arm_swap.caught * 100)}% of simulated swaps and wrongly warns on {(m.arm_swap.false_alarms * 100).toFixed(1)}% of {m.arm_swap.records.toLocaleString("en")} ECGs. The intervals were not compared with a cardiologist&apos;s measurements.</p>
-    </section>
+    </More>
   );
 }
 
@@ -53,15 +54,18 @@ export function Accuracy() {
   const test = model.test[input], [lo, hi] = test.macro_auroc_ci95;
   return (
     <div className="wrap view solo">
+      <ModelTabs on="results" />
       <div className="head"><h1>{test.macro_auroc.toFixed(3)} average AUROC on {model.records.test.toLocaleString("en")} test ECGs</h1>
         <p className="lede">The chance that the model scores a random ECG with a label above a random ECG without it. The 95% interval runs from {lo.toFixed(3)} to {hi.toFixed(3)}. No test patient was used in training.</p>
+      </div>
+      <div className="stack-wide">
         <div className="segmented" role="group" aria-label="Input">
           <button aria-pressed={input === "paper_3x4"} onClick={() => setInput("paper_3x4")}>3 by 4 sheet</button>
-          <button aria-pressed={input === "full_10s"} onClick={() => setInput("full_10s")}>Full 10 seconds</button></div></div>
+          <button aria-pressed={input === "full_10s"} onClick={() => setInput("full_10s")}>Full 10 seconds</button></div>
       <div className="table-scroll"><table className="big-table">
         <thead><tr><th>Class</th><th>AUROC</th><th>Caught</th><th>Correctly cleared</th><th>Test ECGs</th></tr></thead>
         <tbody>{CLASSES.map((c) => { const p = test.per_class[c]; return <tr key={c}><td>{CLASS_NAMES[c]}</td><td>{p.auroc.toFixed(3)}</td><td>{Math.round(p.sensitivity * 100)}%</td><td>{Math.round(p.specificity * 100)}%</td><td>{p.positives}</td></tr>; })}</tbody>
-      </table></div>
+      </table></div></div>
       <section className="block split">
         <h2 className="big">What has not been tested</h2>
         <ul className="plain">
@@ -70,8 +74,10 @@ export function Accuracy() {
           <li>Five broad classes only. Rhythm disorders such as atrial fibrillation are not among them.</li>
         </ul>
       </section>
-      <Measurements input={input} />
-      <section className="block"><h2 className="big">How it learned</h2><p className="status">Validation AUROC after each pass over the training ECGs.</p><Learning model={model} /></section>
+      <div className="mores">
+        <Measurements input={input} />
+        <More title="How did it learn?"><p>Validation AUROC after each pass over the training ECGs.</p><Learning model={model} /></More>
+      </div>
       <section className="block split" id="credits">
         <h2 className="big">Credits</h2>
         <ul className="plain">

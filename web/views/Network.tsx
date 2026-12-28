@@ -53,16 +53,16 @@ export function Network() {
   const result = useStore((s) => s.result);
   if (!result) return null;
   return (
-    <section className="block">
-      <div className="wrap head"><h2 className="big">Inside the model</h2><p className="lede">Each ridge is one of the {ROWS} most active detectors in the last convolution layer, running left to right over the 10 seconds. Peaks show when a detector fired.</p></div>
-      <div className="wrap"><div className="stage" role="img" aria-label="3D surface of activity in the model's last convolution layer over 10 seconds">
+    <>
+      <p>Each ridge is one of the {ROWS} most active detectors in the last convolution layer, running left to right over the 10 seconds. Peaks show when a detector fired.</p>
+      <div className="stage" role="img" aria-label="3D surface of activity in the model's last convolution layer over 10 seconds">
         <Canvas dpr={[1, 1.75]} camera={{ position: [2.4, 3.9, 6], fov: 42 }}>
           <ambientLight intensity={1.4} /><directionalLight position={[-4, 6, 3]} intensity={2.2} />
           <Terrain features={result.features} />
           <OrbitControls enablePan={false} enableZoom={false} />
         </Canvas>
-      </div></div>
-      <p className="wrap status">The grey plane follows playback. On this device the model took {Math.round(result.ms)} ms.</p>
-    </section>
+      </div>
+      <p className="status">The grey plane follows playback. On this device the model took {Math.round(result.ms)} ms.</p>
+    </>
   );
 }

@@ -7,7 +7,7 @@ import * as THREE from "three";
 import { CLASSES, inText } from "@/lib/ecg";
 import { Anchors } from "@/components/Anchors";
 import { useStore } from "@/lib/store";
-import { ClassTabs } from "@/components/ClassTabs";
+import { ClassPicker } from "@/components/ClassPicker";
 
 interface Atlas { mean: number[]; axes: number[][]; scale: number; explained: number; points: [number, number, number][]; labels: string[] }
 const SPREAD = 3.2, NEAR = 40;
@@ -55,7 +55,7 @@ export function CaseMap() {
   const name = inText(CLASSES[target]);
   return (
     <section className="view">
-      <div className="wrap head"><h1>{here ? `${here.share} of the ${NEAR} nearest recordings are labelled ${name}` : "Placing this ECG"}</h1><ClassTabs /></div>
+      <div className="wrap head"><h1>{here ? `${here.share} of the ${NEAR} nearest recordings are labelled ${name}` : "Placing this ECG"}</h1><ClassPicker /></div>
       <div className="wrap"><div className="stage" role="img" aria-label={`3D map of 2,158 test recordings with ${name} highlighted`}>
         {atlas && (
           <Canvas dpr={[1, 1.75]} frameloop="demand" camera={{ position: [centre[0] + 3.2, centre[1] + 2.2, centre[2] + 6], fov: 42 }}>

@@ -36,7 +36,8 @@ to 46 dB or better.
 
 | Page | Question it answers |
 |---|---|
-| `/library` | Open a photo or CSV, your saved ECGs, or one of 11 examples |
+| `/upload` | Drop, choose, paste or photograph an ECG; check the photo; trace it |
+| `/library` | Your saved ECGs and 11 examples |
 | `/ecg/<id>` | What does the page say, and does it agree with itself? |
 | `/ecg/<id>/measure`, `rhythm` | PR, QRS, QTc and axis with markers you can drag; time between beats |
 | `/ecg/<id>/why`, `similar` | Why did the model give this score, and which recordings look alike to it? |
@@ -49,6 +50,7 @@ to 46 dB or better.
 | `/sign-in`, `/sign-up`, `/reset-password` | Account pages without the navbar. A chart recorder draws a beat for every key pressed |
 
 Design rules: white page, black data, grey context. Red marks the one thing to look at.
+Each page has one main action. Extra detail opens on request, and an ECG is read in four steps: Result, Measure, Explain, Report.
 
 ## Accounts (optional)
 

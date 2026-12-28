@@ -10,7 +10,7 @@ import { ecgPath, VIEWS } from "@/lib/views";
 const useOpen = create(() => ({ open: false }));
 export const openSearch = () => useOpen.setState({ open: true });
 
-const PAGES = [["/library", "Library", "Open, import and saved ECGs"], ["/practice", "Practice", "You against the model"], ["/screening", "Screening", "What a threshold means for 1,000 people"], ["/accuracy", "Accuracy", "Test results, limits and credits"]];
+const PAGES = [["/upload", "Upload", "Photo or CSV of a new ECG"], ["/library", "Library", "Saved ECGs and examples"], ["/practice", "Practice", "You against the model"], ["/accuracy", "Accuracy", "Test results, limits and credits"], ["/screening", "In a clinic", "What a threshold means for 1,000 people"]];
 
 export function Search() {
   const open = useOpen((s) => s.open), router = useRouter();

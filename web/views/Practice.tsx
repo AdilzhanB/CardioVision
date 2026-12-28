@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CheckCircleIcon, XCircleIcon } from "@phosphor-icons/react";
+import { More } from "@/components/More";
 import { CLASS_NAMES, CLASSES, inText, type ClassId } from "@/lib/ecg";
 import { clearAnswers, keepLocal, localAnswers, sendAnswer, syncAnswers, type Answers } from "@/lib/practice";
 import { useSession } from "@/lib/session";
@@ -39,37 +40,28 @@ export function Practice() {
 
   const played = data.cases.filter((c) => c.record in answers), you = played.filter((c) => answers[c.record] === truth(c)).length, model = played.filter((c) => pick(c) === truth(c)).length;
   const next = () => { const i = data.cases.findIndex((c) => !(c.record in answers)); setShown(i < 0 ? data.cases.length : i); };
-  const tally = (
-    <dl className="tally" role="status">
-      <div><dd>{you}</dd><dt>you</dt></div><div><dd>{model}</dd><dt>model</dt></div><div><dd>{played.length}</dd><dt>of {data.cases.length} read</dt></div>
-    </dl>
-  );
+  const tally = played.length > 0 && <p className="tally" role="status">You {you}, model {model}, after {played.length} of {data.cases.length}</p>;
   if (!item) return (
     <div className="wrap view solo"><div className="head side"><h1>{you > model ? "You beat the model" : you === model ? "You matched the model" : "The model read more of them correctly"}</h1>{tally}</div><div><button className="button primary" onClick={restart}>Start again</button></div></div>
   );
   const right = truth(item), guess = pick(item), done = answer !== undefined;
   return (
     <div className="wrap view solo practice">
-      <div className="head side"><h1>{done ? (answer === right ? `Correct: ${inText(CLASSES[right])}` : `The label is ${inText(CLASSES[right])}`) : "Which group does this ECG belong to?"}</h1>{tally}</div>
-      <div className="choices" role="group" aria-label="Your answer">
-        {CLASSES.map((c, i) => (
-          <button key={c} disabled={done} data-right={done && i === right} data-wrong={done && i === answer && i !== right} onClick={() => give(item.record, i)}>
-            {done && i === right && <CheckCircleIcon size={20} weight="fill" />}{done && i === answer && i !== right && <XCircleIcon size={20} weight="fill" />}{CLASS_NAMES[c]}
-            {done && <small>{[i === answer && "you", i === guess && "model"].filter(Boolean).join(" and ")}</small>}
-          </button>
-        ))}
-      </div>
-      {done && (
-        <div className="split">
-          <p className="lede">PTB-XL describes it as {new Intl.ListFormat("en").format(item.described)}. {guess === right ? "The model agrees with the label." : `The model chose ${inText(CLASSES[guess])}, which is wrong.`}</p>
-          <div className="row">
-            <button className="button primary" onClick={next}>Next ECG</button>
-            <button className="button" onClick={() => router.push(ecgPath(`practice-${item.record}`, "why"))}>See why the model said so</button>
-          </div>
-        </div>
-      )}
+      <div className="head side"><h1>{done ? (answer === right ? `Correct, ${inText(CLASSES[right])}` : `The label is ${inText(CLASSES[right])}`) : "Which group does this ECG belong to?"}</h1>{tally}</div>
       <figure className="sheet-figure"><div style={{ aspectRatio: `${size.w} / ${size.h}` }}><canvas ref={ref} role="img" aria-label="An unlabelled 12-lead ECG" /></div><figcaption>{item.sex}, {item.age}. 25 mm/s, 10 mm/mV</figcaption></figure>
-      <p className="status">Sixty test ECGs with one label each, 12 per group, drawn at random. The model&apos;s answer is the class furthest above its threshold. Over all {data.topPick.records.toLocaleString("en")} test ECGs with one label it is right {Math.round(data.topPick.right * 100)}% of the time, or {Math.round(data.topPick.balanced * 100)}% when every group counts equally.</p>
+      <div className="answer">
+        <div className="choices" role="group" aria-label="Your answer">
+          {CLASSES.map((c, i) => (
+            <button key={c} disabled={done} data-right={done && i === right} data-wrong={done && i === answer && i !== right} onClick={() => give(item.record, i)}>
+              {done && i === right && <CheckCircleIcon size={20} weight="fill" />}{done && i === answer && i !== right && <XCircleIcon size={20} weight="fill" />}{CLASS_NAMES[c]}
+              {done && <small>{[i === answer && "you", i === guess && "model"].filter(Boolean).join(" and ")}</small>}
+            </button>
+          ))}
+        </div>
+        {done && <div className="row"><button className="button primary" onClick={next}>Next ECG</button><button className="button" onClick={() => router.push(ecgPath(`practice-${item.record}`, "why"))}>See why the model said so</button></div>}
+      </div>
+      {done && <p className="lede">Described as {new Intl.ListFormat("en").format(item.described)}. {guess === right ? "The model agrees with the label." : `The model chose ${inText(CLASSES[guess])}, which is wrong.`}</p>}
+      <div className="mores"><More title="How does this work?"><p>Sixty test ECGs from PTB-XL with one label each, 12 per group, drawn at random. The model&apos;s answer is the group furthest above its threshold. Over all {data.topPick.records.toLocaleString("en")} test ECGs with one label it is right {Math.round(data.topPick.right * 100)}% of the time, or {Math.round(data.topPick.balanced * 100)}% when every group counts equally.</p></More></div>
     </div>
   );
 }

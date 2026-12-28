@@ -6,18 +6,15 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useSession } from "@/lib/session";
-import { useStore } from "@/lib/store";
 import { hasAccounts } from "@/lib/supabase/config";
-import { ecgPath } from "@/lib/views";
 import { openSearch } from "./Search";
 
-export function useLinks() {
-  const id = useStore((s) => s.ecg?.id ?? "photo");
-  return [
-    { href: "/library", root: "/library", name: "Library" }, { href: ecgPath(id), root: "/ecg", name: "Read" }, { href: "/practice", root: "/practice", name: "Practice" },
-    { href: "/screening", root: "/screening", name: "Screening" }, { href: "/accuracy", root: "/accuracy", name: "Accuracy" },
-  ];
-}
+/** One entry per job: read a new ECG, open an old one, train yourself, check the model. */
+const LINKS = [
+  { href: "/upload", roots: ["/upload"], name: "Upload" }, { href: "/library", roots: ["/library", "/ecg"], name: "Library" },
+  { href: "/practice", roots: ["/practice"], name: "Practice" }, { href: "/accuracy", roots: ["/accuracy", "/screening"], name: "Accuracy" },
+];
+const isOn = (path: string, link: (typeof LINKS)[number]) => link.roots.some((r) => path.startsWith(r));
 
 function Account() {
   const { ready, email } = useSession();
@@ -27,7 +24,7 @@ function Account() {
 }
 
 export function Nav() {
-  const path = usePathname(), links = useLinks(), [menu, setMenu] = useState(false), island = useRef<HTMLDivElement>(null);
+  const path = usePathname(), [menu, setMenu] = useState(false), island = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!menu) return;
     const close = (e: KeyboardEvent) => { if (e.key === "Escape") setMenu(false); };
@@ -39,10 +36,10 @@ export function Nav() {
     <header className="nav"><a className="skip" href="#main">Skip to the page</a><div className="island" ref={island}>
       <Link href="/" className="brand" onClick={() => setMenu(false)}>CardioVision</Link>
       <nav className="nav-links" aria-label="Main">
-        {links.map((l) => {
-          const on = path.startsWith(l.root);
+        {LINKS.map((l) => {
+          const on = isOn(path, l);
           return (
-            <Link key={l.root} href={l.href} aria-current={on ? "page" : undefined}>{l.name}
+            <Link key={l.href} href={l.href} aria-current={on ? "page" : undefined}>{l.name}
               {on && <motion.svg layoutId="nav-beat" className="nav-beat" viewBox="0 0 60 14" preserveAspectRatio="none" aria-hidden transition={{ type: "spring", stiffness: 380, damping: 34 }}><path d="M0 10H18Q21 6 24 10H27L29 12L32 1L35 13L37 10H42Q46 5 50 10H60" vectorEffect="non-scaling-stroke" /></motion.svg>}
             </Link>
           );
@@ -56,7 +53,7 @@ export function Nav() {
       <AnimatePresence>
         {menu && (
           <motion.nav className="menu" aria-label="Menu" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.16 }}>
-            {links.map((l) => <Link key={l.root} href={l.href} aria-current={path.startsWith(l.root) ? "page" : undefined} onClick={() => setMenu(false)}>{l.name}</Link>)}
+            {LINKS.map((l) => <Link key={l.href} href={l.href} aria-current={isOn(path, l) ? "page" : undefined} onClick={() => setMenu(false)}>{l.name}</Link>)}
           </motion.nav>
         )}
       </AnimatePresence>
@@ -65,12 +62,11 @@ export function Nav() {
 }
 
 export function Footer() {
-  const links = useLinks();
   return (
     <footer className="footer">
       <div className="wrap footer-in">
         <p className="footer-word">Research prototype. Not for diagnosis.</p>
-        <nav aria-label="Footer">{links.map((l) => <Link key={l.root} href={l.href}>{l.name}</Link>)}</nav>
+        <nav aria-label="Footer">{LINKS.map((l) => <Link key={l.href} href={l.href}>{l.name}</Link>)}</nav>
         <p>© 2026 CardioVision. <Link href="/accuracy#credits">Data and model credits</Link></p>
       </div>
     </footer>

@@ -1,12 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { More } from "@/components/More";
 import { CLASSES, inText, LEADS } from "@/lib/ecg";
 import { paintSheet, sheetSize } from "@/lib/sheet";
 import { describe, probe, useStore, type Ecg } from "@/lib/store";
 import { damaged, isDamaged, NO_DAMAGE, type Damage } from "@/lib/whatif";
 import { RED, font, INK, RULE, SOFT, useCanvas } from "@/components/useCanvas";
-import { ClassTabs } from "@/components/ClassTabs";
+import { ClassPicker } from "@/components/ClassPicker";
 import { useFlagged, Waiting } from "./Findings";
 
 const SLIDERS = [
@@ -85,9 +86,11 @@ export function WhatIf({ ecg }: { ecg: Ecg }) {
             <label key={s.key} className="slider"><span>{s.name}<output>{damage[s.key].toFixed(2)} {s.unit}</output></span>
               <input type="range" min={s.min} max={s.max} step={s.step} value={damage[s.key]} onChange={(e) => { change({ [s.key]: +e.target.value }); setKind(s.key); }} onFocus={() => setKind(s.key)} /></label>
           ))}
+          <More title="Other faults">
           <label className="check"><input type="checkbox" checked={damage.swap} disabled={!ecg.signals.full} onChange={(e) => change({ swap: e.target.checked })} />Arm electrodes exchanged{!ecg.signals.full && " (needs a digital recording)"}</label>
           <label className="check"><input type="checkbox" checked={damage.fast} onChange={(e) => change({ fast: e.target.checked })} />Printed at 50 mm/s, read as 25</label>
           <label className="picker">Lead with no signal<select value={damage.lost ?? ""} onChange={(e) => change({ lost: e.target.value === "" ? null : +e.target.value })}><option value="">None</option>{LEADS.map((l, i) => <option key={l} value={i}>{l}</option>)}</select></label>
+          </More>
           <div><button className="button" disabled={!hurt} onClick={() => setDamage(NO_DAMAGE)}>Repair the ECG</button></div>
         </section>
         <section className="lab-view">
@@ -101,12 +104,11 @@ export function WhatIf({ ecg }: { ecg: Ecg }) {
           </ul>
         </section>
       </div>
-      <section className="block">
-        <h2 className="big">How much {slider.name.toLowerCase()} can it take?</h2>
-        <ClassTabs />
+      <div className="mores"><More title={`How much ${slider.name.toLowerCase()} can it take?`}>
+        <ClassPicker />
         <div className="chart tall"><Curve curve={ready} kind={slider} value={damage[kind]} threshold={rows[target].threshold} name={name} /></div>
         {turns && <p className="reading">{turns.length ? `The ${name} answer changes sides by about ${turns[0].toFixed(2)} ${slider.unit}.` : `The ${name} answer stays on the same side of its threshold across this whole range.`}</p>}
-      </section>
+      </More></div>
       {failed && <p className="error" role="alert">The model could not score the damaged ECG. Reload the page to try again.</p>}
       <p className="status">Simulated damage on this one ECG. It shows where this answer breaks, not how often the model fails on real photos.</p>
     </div>
