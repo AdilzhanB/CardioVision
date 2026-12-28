@@ -4,7 +4,7 @@ import { ListIcon, MagnifyingGlassIcon, XIcon } from "@phosphor-icons/react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSession } from "@/lib/session";
 import { useStore } from "@/lib/store";
 import { hasAccounts } from "@/lib/supabase/config";
@@ -27,16 +27,16 @@ function Account() {
 }
 
 export function Nav() {
-  const path = usePathname(), links = useLinks(), [menu, setMenu] = useState(false);
+  const path = usePathname(), links = useLinks(), [menu, setMenu] = useState(false), island = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!menu) return;
     const close = (e: KeyboardEvent) => { if (e.key === "Escape") setMenu(false); };
-    document.body.style.overflow = "hidden"; window.addEventListener("keydown", close);
-    return () => { document.body.style.overflow = ""; window.removeEventListener("keydown", close); };
+    const outside = (e: PointerEvent) => { if (!island.current?.contains(e.target as Node)) setMenu(false); };
+    window.addEventListener("keydown", close); window.addEventListener("pointerdown", outside);
+    return () => { window.removeEventListener("keydown", close); window.removeEventListener("pointerdown", outside); };
   }, [menu]);
   return (
-    <header className="nav"><div className="wrap nav-in">
-      <a className="skip" href="#main">Skip to the page</a>
+    <header className="nav"><a className="skip" href="#main">Skip to the page</a><div className="island" ref={island}>
       <Link href="/" className="brand" onClick={() => setMenu(false)}>CardioVision</Link>
       <nav className="nav-links" aria-label="Main">
         {links.map((l) => {
@@ -55,7 +55,7 @@ export function Nav() {
       </div>
       <AnimatePresence>
         {menu && (
-          <motion.nav className="menu" aria-label="Menu" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
+          <motion.nav className="menu" aria-label="Menu" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.16 }}>
             {links.map((l) => <Link key={l.root} href={l.href} aria-current={path.startsWith(l.root) ? "page" : undefined} onClick={() => setMenu(false)}>{l.name}</Link>)}
           </motion.nav>
         )}

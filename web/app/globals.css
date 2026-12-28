@@ -1,10 +1,10 @@
 :root {
   --ink: #0a0a0a; --soft: #666; --rule: #e8e8e8; --wash: #f5f5f5; --red: #e3122a;
-  --gutter: clamp(20px, 4vw, 48px); --nav: 60px;
+  --gutter: clamp(20px, 4vw, 48px); --nav: 80px;
   --gap-s: 16px; --gap-m: clamp(28px, 3.4vw, 44px); --gap-l: clamp(56px, 7vw, 104px);
 }
 * { box-sizing: border-box; margin: 0; }
-html { scroll-padding-top: 124px; }
+html { scroll-padding-top: 144px; }
 body { font: 400 16px/1.55 var(--font-onest), system-ui, sans-serif; color: var(--ink); background: #fff; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { border: 0; background: none; cursor: pointer; padding: 0; }
@@ -70,16 +70,18 @@ table { width: 100%; border-collapse: collapse; } th { text-align: left; font-we
 summary { cursor: pointer; font-weight: 500; } details table { margin-top: 10px; }
 
 /* Navigation */
-.skip { position: absolute; left: 12px; top: -60px; background: var(--ink); color: #fff; padding: 8px 14px; border-radius: 6px; z-index: 60; } .skip:focus { top: 10px; }
-.nav { position: sticky; top: 0; z-index: 50; height: var(--nav); background: #fff; border-bottom: 1px solid var(--rule); }
-.nav-in { height: 100%; display: flex; align-items: center; gap: 28px; }
+.skip { position: absolute; left: 12px; top: -60px; background: var(--ink); color: #fff; padding: 8px 14px; border-radius: 6px; z-index: 60; } .skip:focus { top: 10px; pointer-events: auto; }
+/* A black island. The page fades out behind it, so no text shows cut in half. Clicks beside it reach the page. */
+.nav { position: sticky; top: 0; z-index: 50; height: var(--nav); display: flex; justify-content: center; align-items: center; pointer-events: none; background: linear-gradient(#fff 82%, rgba(255, 255, 255, 0)); } body:has(.reader-bar) .nav { background: #fff; }
+.island { position: relative; pointer-events: auto; display: flex; align-items: center; gap: clamp(18px, 2.4vw, 32px); height: 54px; max-width: calc(100% - 24px); padding: 0 8px 0 24px; border-radius: 27px; background: var(--ink); color: #fff; } .island :focus-visible { outline-color: #fff; }
+.island .icon { border-radius: 50%; } .island .icon:hover { background: #2b2b2b; } .island .button { border-color: #fff; border-radius: 19px; min-height: 38px; color: var(--ink); } .island .button:hover { background: var(--red); border-color: var(--red); color: #fff; }
 .brand { font-weight: 600; font-size: 18px; letter-spacing: -.03em; }
-.nav-links { display: flex; gap: clamp(14px, 2.2vw, 30px); font-size: 15px; } .nav-links a { position: relative; padding: 8px 0; color: var(--soft); } .nav-links a:hover, .nav-links a[aria-current] { color: var(--ink); }
+.nav-links { display: flex; gap: clamp(14px, 2vw, 26px); font-size: 15px; } .nav-links a { position: relative; padding: 8px 0; color: #b4b4b4; transition: color .15s; } .nav-links a:hover, .nav-links a[aria-current] { color: #fff; }
 .nav-beat { position: absolute; left: 0; right: 0; bottom: -4px; width: 100%; height: 10px; overflow: visible; } .nav-beat path { fill: none; stroke: var(--red); stroke-width: 1.75; stroke-linejoin: round; stroke-linecap: round; }
-.nav-end { margin-left: auto; display: flex; align-items: center; gap: 6px; } .account-space { width: 36px; }
-.avatar { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: var(--ink); color: #fff; font-size: 15px; font-weight: 500; } .avatar:hover { background: var(--red); }
+.nav-end { display: flex; align-items: center; gap: 4px; } .account-space { width: 38px; }
+.avatar { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: #fff; color: var(--ink); font-size: 15px; font-weight: 600; } .avatar:hover { background: var(--red); color: #fff; }
 .menu-button { display: none; }
-.menu { position: fixed; inset: var(--nav) 0 0; background: #fff; padding: 12px var(--gutter); overflow: auto; } .menu a { display: block; padding: 14px 0; border-bottom: 1px solid var(--rule); font-size: 19px; font-weight: 500; } .menu a[aria-current] { color: var(--red); }
+.menu { display: none; position: absolute; top: calc(100% + 8px); left: 0; right: 0; padding: 10px; border-radius: 24px; background: var(--ink); } .menu a { display: block; padding: 11px 16px; border-radius: 14px; font-size: 17px; font-weight: 500; } .menu a:hover { background: #2b2b2b; } .menu a[aria-current] { background: #fff; color: var(--ink); }
 .footer { border-top: 1px solid var(--rule); font-size: 14px; color: var(--soft); } .footer-in { display: grid; gap: 14px; padding-block: 32px; } .footer-word { color: var(--ink); font-weight: 500; } .footer nav { display: flex; flex-wrap: wrap; gap: 6px 22px; color: var(--ink); } .footer a:hover { color: var(--red); } .footer p a { text-decoration: underline; text-underline-offset: 3px; }
 
 /* Home */
@@ -150,7 +152,7 @@ summary { cursor: pointer; font-weight: 500; } details table { margin-top: 10px;
 @keyframes fade-out { to { opacity: 0; } } @keyframes fade-in { from { opacity: 0; } }
 
 @media (max-width: 820px) {
-  .nav-links { display: none; } .menu-button { display: grid; }
+  .nav-links { display: none; } .menu-button { display: grid; } .menu { display: block; }
   .split, .split.wide-left, .pair, .lab, .photo, .report-columns { grid-template-columns: minmax(0, 1fr); }
   .tools-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mark[data-low="true"] span { top: 24px; } .mark[data-low="true"]::before { top: 44px; } .mark[data-near="true"][data-side="left"]:not([data-low="true"]) span { right: auto; left: 13px; border-bottom-right-radius: 5px; border-bottom-left-radius: 0; }
@@ -163,6 +165,7 @@ summary { cursor: pointer; font-weight: 500; } details table { margin-top: 10px;
   .range-bar { display: none; } .range { white-space: normal; } .interval-table strong { white-space: normal; font-size: 16px; } .palette small { display: none; }
   .tools-grid { gap: 32px 18px; } .tools-grid .figure { height: 84px; } .next > .wrap { grid-template-columns: minmax(0, 1fr); } .mark span { font-size: 12px; padding-inline: 6px; }
 }
+@media (max-width: 350px) { .island { gap: 6px; padding: 0 6px 0 14px; } .nav-end { gap: 0; } .island .button { padding-inline: 10px; } }
 @media (prefers-reduced-motion: reduce) { *, ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { transition: none !important; animation: none !important; } }
 @media print {
   @page { size: A4 landscape; margin: 10mm; }
