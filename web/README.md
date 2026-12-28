@@ -1,5 +1,7 @@
 # CardioVision website
 
+Live at https://cardiovision-virid.vercel.app
+
 A website for reading a paper ECG. The classifier runs inside the browser.
 Only photo tracing needs a server.
 
