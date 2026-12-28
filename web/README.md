@@ -42,7 +42,8 @@ With them, signed-in readers keep ECGs and practice answers in their account.
 
 1. Create a Supabase project and run `supabase/migrations/*.sql` on it.
 2. Copy `.env.example` to `.env.local` and fill in the URL and the publishable key. Never use the secret key here.
-3. In Authentication, URL Configuration, set the site address and allow `<site>/auth/confirm` as a redirect.
+3. In Authentication, URL Configuration, set the site address and allow `<site>/auth/confirm**` as a redirect
+   (the `**` matters: the links end in `?next=...`). For local work the site is `http://localhost:3000`.
 4. Add your own SMTP server before real sign-ups. The built-in email reaches only members of the project's organization.
 
 Every table and the private `ecgs` bucket allow access only to the owner. `tests/access.test.ts` checks this on an
