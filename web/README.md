@@ -4,7 +4,7 @@ A website for reading a paper ECG. The classifier runs inside the browser.
 Only photo tracing needs a server.
 
 ```
-npm install --legacy-peer-deps
+npm install
 npm run dev          # http://localhost:3000
 npm test             # signal code against Python, and the database access rules
 ```
@@ -17,6 +17,18 @@ python -m uvicorn server.app:app --port 8600
 
 A deployed site reads the service address from `DIGITIZER_URL`. Without it, everything except
 photo tracing works.
+
+## Deploy
+
+1. Tracing service, from the repository root: `modal deploy -m server.modal_app`. It runs on a T4 GPU that shuts
+   down after a minute without photos. Set a workspace budget in Modal first.
+2. Its key: `modal workspace proxy-tokens create`, then `modal workspace proxy-tokens allow <token id> main`.
+   A new token opens nothing until it is allowed.
+3. Site, from `web/`: `vercel deploy --prod`, with the variables in `.env.example` set in the Vercel project.
+   With `DIGITIZER_KEY` set, only signed-in readers can trace.
+
+The same photo took 119 s on a laptop CPU, about 25 s on a cold T4 and 7 s on a warm one. The traces match
+to 46 dB or better.
 
 ## Pages
 

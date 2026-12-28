@@ -13,7 +13,9 @@ export async function preparePhoto(file: Blob): Promise<Prepared> {
   const c = document.createElement("canvas");
   c.width = Math.round(bitmap.width * scale); c.height = Math.round(bitmap.height * scale);
   c.getContext("2d")!.drawImage(bitmap, 0, 0, c.width, c.height);
-  const blob = await new Promise<Blob>((done, fail) => c.toBlob((b) => (b ? done(b) : fail(new Error("The photo could not be prepared."))), "image/jpeg", 0.93));
+  const encode = (quality: number) => new Promise<Blob>((done, fail) => c.toBlob((b) => (b ? done(b) : fail(new Error("The photo could not be prepared."))), "image/jpeg", quality));
+  let blob = await encode(0.93);
+  for (const quality of [0.85, 0.75, 0.6]) if (blob.size > 4_200_000) blob = await encode(quality); // the host refuses requests above 4.5 MB
 
   // Measure sharpness and lighting on a fixed-size copy so the limits mean the same for every camera.
   const s = document.createElement("canvas"), k = 1000 / Math.max(c.width, c.height);

@@ -22,9 +22,9 @@ function Paper({ id, title, detail, values }: { id: string; title: string; detai
   );
 }
 
-export function Library() {
+export function Library({ hosted, members }: { hosted: boolean; members: boolean }) {
   const library = useStore((s) => s.library), previews = useStore((s) => s.previews), saved = useStore((s) => s.saved), current = useStore((s) => s.ecg);
-  const email = useSession((s) => s.email), router = useRouter(), [doomed, setDoomed] = useState<string | null>(null);
+  const email = useSession((s) => s.email), ready = useSession((s) => s.ready), locked = members && ready && !email, router = useRouter(), [doomed, setDoomed] = useState<string | null>(null);
   const [photo, setPhoto] = useState<Prepared | null>(null), [error, setError] = useState<string | null>(null);
   const [started, setStarted] = useState<number | null>(null), [seconds, setSeconds] = useState(0), [over, setOver] = useState(false);
   const abort = useRef<AbortController | null>(null);
@@ -72,11 +72,11 @@ export function Library() {
               <div className="stack">
                 <h1>{started !== null ? "Tracing the photo" : "Ready to trace"}</h1>
                 {started !== null
-                  ? <p className="lede" role="status">{seconds} s so far. A laptop without a graphics card needs one to two minutes.</p>
+                  ? <p className="lede" role="status">{seconds} s so far. {hosted ? "The first photo after a break takes about half a minute, the next ones about ten seconds." : "A laptop without a graphics card needs one to two minutes."}</p>
                   : <ul className="photo-checks">{photo.checks.map((c) => <li key={c.text} data-ok={c.ok}>{c.ok ? <CheckCircleIcon size={22} weight="fill" /> : <WarningIcon size={22} weight="fill" />}{c.text}</li>)}</ul>}
                 <div className="row">
                   {started !== null ? <button className="button" onClick={() => abort.current?.abort()}>Stop tracing</button>
-                    : <><button className="button primary" onClick={trace}>Trace photo</button><button className="button" onClick={() => setPhoto(null)}>Choose another</button></>}
+                    : <>{locked ? <Link className="button primary" href="/sign-in?next=/library">Sign in to trace</Link> : <button className="button primary" onClick={trace}>Trace photo</button>}<button className="button" onClick={() => setPhoto(null)}>Choose another</button></>}
                 </div>
               </div>
             </div>
@@ -89,7 +89,7 @@ export function Library() {
                 <label className="button"><FileCsvIcon size={22} />Import a CSV{file(".csv,.tsv,.txt")}</label>
               </div>
               <div className="split intake-help">
-                <p>Photos need a standard 3 by 4 sheet with a rhythm strip, at 25 mm/s and 10 mm/mV. Cover names first: a photo is sent to the tracing service, which does not store it.</p>
+                <p>Photos need a standard 3 by 4 sheet with a rhythm strip, at 25 mm/s and 10 mm/mV. Cover names first: a photo is sent to the tracing service, which does not store it.{locked && <> Tracing needs an account: <Link className="link" href="/sign-in?next=/library">sign in first</Link>.</>}</p>
                 <p>CSV files need 12 named columns in millivolts. They are read in this browser and not uploaded.</p>
               </div>
             </>
