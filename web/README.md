@@ -46,6 +46,7 @@ to 46 dB or better.
 | `/practice` | 60 test ECGs, you against the model |
 | `/screening` | What does a threshold mean for 1,000 people? |
 | `/accuracy` | How well was it tested, and what was not? |
+| `/sign-in`, `/sign-up`, `/reset-password` | Account pages without the navbar. A chart recorder draws a beat for every key pressed |
 
 Design rules: white page, black data, grey context. Red marks the one thing to look at.
 
