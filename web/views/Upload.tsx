@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ChangeEvent } from "react";
 import { create } from "zustand";
 import { fromRecording, parseCsv } from "@/lib/ecg";
-import { preparePhoto, tracePhoto, type Prepared } from "@/lib/photo";
+import { preparePhoto, tracePhoto, Unreadable, type Prepared } from "@/lib/photo";
 import { useSession } from "@/lib/session";
 import { loadEcg, OPEN } from "@/lib/store";
 import { ecgPath } from "@/lib/views";
@@ -39,7 +39,7 @@ function Layout() {
 export function Upload({ hosted, members }: { hosted: boolean; members: boolean }) {
   const photo = usePicked((s) => s.photo), router = useRouter();
   const locked = useSession((s) => members && s.ready && !s.email);
-  const [reading, setReading] = useState(false), [over, setOver] = useState(false), [error, setError] = useState<string | null>(null);
+  const [reading, setReading] = useState(false), [over, setOver] = useState(false), [error, setError] = useState<string | null>(null), [unreadable, setUnreadable] = useState(false);
   const [started, setStarted] = useState<number | null>(null), [seconds, setSeconds] = useState(0);
   const abort = useRef<AbortController | null>(null), any = useRef<HTMLInputElement>(null), camera = useRef<HTMLInputElement>(null);
   const finished = useRef(false), tracing = started !== null, stage = tracing ? 2 : photo ? 1 : 0;
@@ -54,7 +54,7 @@ export function Upload({ hosted, members }: { hosted: boolean; members: boolean 
   const done = () => router.push(ecgPath(OPEN));
   const take = async (file: File | undefined) => {
     if (!file || tracing || reading) return;
-    setError(null); setReading(true);
+    setError(null); setUnreadable(false); setReading(true);
     try {
       if (/\.(csv|txt|tsv)$/i.test(file.name)) {
         if (file.size > 20_000_000) throw new Error("The file is larger than 20 MB.");
@@ -64,12 +64,13 @@ export function Upload({ hosted, members }: { hosted: boolean; members: boolean 
     } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
     setReading(false);
   };
+  const clear = () => { setError(null); setUnreadable(false); pick(null); };
   const trace = async () => {
     if (!photo) return;
     const run = abort.current = new AbortController();
-    setError(null); setSeconds(0); setStarted(Date.now());
+    setError(null); setUnreadable(false); setSeconds(0); setStarted(Date.now());
     try { await tracePhoto(photo, run.signal); finished.current = true; done(); }
-    catch (e) { setStarted(null); if (!run.signal.aborted) setError(e instanceof Error ? e.message : String(e)); }
+    catch (e) { setStarted(null); if (!run.signal.aborted) { setError(e instanceof Error ? e.message : String(e)); setUnreadable(e instanceof Unreadable); } }
   };
 
   // The whole window accepts the file, so a near miss never makes the browser leave the page to show the photo.
@@ -90,7 +91,7 @@ export function Upload({ hosted, members }: { hosted: boolean; members: boolean 
   return (
     <div className="wrap view solo upload">
       <div className="head side">
-        <h1>{["Upload an ECG", problems.length ? "This photo may trace badly" : "This photo looks good", "Tracing the lines"][stage]}</h1>
+        <h1>{["Upload an ECG", unreadable ? "This image could not be traced" : problems.length ? "This photo may trace badly" : "Ready to trace", "Tracing the lines"][stage]}</h1>
         <ol className="stages" aria-label="Progress">{STAGES.map((s, i) => <li key={s} aria-current={i === stage ? "step" : undefined} data-done={i < stage}><i>{i + 1}</i>{s}</li>)}</ol>
       </div>
       <input ref={any} type="file" accept="image/*,.csv,.tsv,.txt" onChange={chosen} hidden aria-label="Choose a photo or CSV file" />
@@ -128,6 +129,14 @@ export function Upload({ hosted, members }: { hosted: boolean; members: boolean 
                 <progress aria-label="Tracing" /><p className="status">{seconds} s so far. Keep this page open.</p>
                 <button className="button" onClick={() => abort.current?.abort()}>Stop</button>
               </>
+            ) : unreadable ? (
+              <>
+                <p className="lede">Try an image of the whole sheet, seen straight on and without shadows.</p>
+                <div className="row">
+                  <button className="button primary" onClick={clear}>Choose another</button>
+                  <Link className="button" href="/ecg/photo">Open an example photo</Link>
+                </div>
+              </>
             ) : (
               <>
                 {problems.length
@@ -136,7 +145,7 @@ export function Upload({ hosted, members }: { hosted: boolean; members: boolean 
                 <p className="status">Is the patient&apos;s name covered, and is the whole sheet in view?</p>
                 <div className="row">
                   {locked ? <Link className="button primary" href="/sign-in?next=/upload">Sign in to trace</Link> : <button className="button primary" onClick={trace}>Trace this photo</button>}
-                  <button className="button" onClick={() => { setError(null); pick(null); }}>Choose another</button>
+                  <button className="button" onClick={clear}>Choose another</button>
                 </div>
               </>
             )}

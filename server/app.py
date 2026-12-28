@@ -3,7 +3,7 @@
     pip install -r requirements.txt -r server/requirements.txt
     python -m uvicorn server.app:app --port 8600
 
-POST /digitize with an image body returns the four traced rows in microvolts and the flattened page.
+POST /digitize with an image body (a photo, a scan or a screenshot) returns the four traced rows in microvolts and the flattened page.
 Photos are held in memory for the request only.
 """
 from __future__ import annotations
@@ -80,8 +80,11 @@ async def digitize_photo(request: Request) -> dict:
     try:
         return await run_in_threadpool(trace, image)
     except Exception as error:
+        from cardiovision.digitize import NoSheet
+        if isinstance(error, NoSheet):
+            raise HTTPException(422, "The four rows of a 12-lead ECG could not be read. The image has to show three rows "
+                                     "of four leads and a long lead II below them, with nothing cut off.") from error
         log.exception("tracing failed")
-        raise HTTPException(422, "No 12-lead sheet was found in this photo. Lay the page flat, "
-                                 "fit all four rows in the frame and avoid shadows.") from error
+        raise HTTPException(500, "Tracing stopped because of a fault on our side. Try again in a minute.") from error
     finally:
         _busy.release()

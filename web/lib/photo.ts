@@ -5,6 +5,9 @@ import { loadEcg, useStore, type TracedPage } from "./store";
 export interface PhotoCheck { ok: boolean; text: string }
 export interface Prepared { blob: Blob; url: string; checks: PhotoCheck[] }
 
+/** The service answered, but this image holds no sheet it can read, so sending it again cannot help. */
+export class Unreadable extends Error {}
+
 export async function preparePhoto(file: Blob): Promise<Prepared> {
   let bitmap: ImageBitmap;
   try { bitmap = await createImageBitmap(file, { imageOrientation: "from-image" }); }
@@ -45,6 +48,7 @@ export async function tracePhoto(photo: Prepared, signal: AbortSignal) {
   useStore.setState({ error: null });
   const r = await fetch("/api/digitize", { method: "POST", body: photo.blob, signal });
   const body = await r.json().catch(() => null) as { rows?: number[][]; page?: TracedPage; detail?: string } | null;
+  if (r.status === 422) throw new Unreadable(body?.detail ?? "This image could not be read.");
   if (!r.ok || !body?.rows || body.rows.length !== 4) throw new Error(body?.detail ?? `Tracing failed (${r.status}).`);
   loadEcg(fromRows(body.rows.map((row) => Float32Array.from(row, (v) => v / 1000))), { title: "Your photo", kind: "digitized", page: body.page ?? null });
 }

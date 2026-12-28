@@ -30,7 +30,7 @@ photo tracing works.
    With `DIGITIZER_KEY` set, only signed-in readers can trace.
 
 The same photo took 119 s on a laptop CPU, about 25 s on a cold T4 and 7 s on a warm one. The traces match
-to 46 dB or better.
+to 46 dB or better. A scan or screenshot that shows no paper edge is read by `cardiovision/flat.py` instead.
 
 ## Pages
 

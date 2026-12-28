@@ -20,6 +20,7 @@ import torch
 from scipy.ndimage import median_filter
 from scipy.signal import resample
 
+from .flat import read_flat
 from .signals import clean_segment as _clean_segment
 
 _WEIGHTS = Path(__file__).resolve().parent.parent / "weights" / "digitizer"
@@ -62,12 +63,18 @@ for z in ZERO_MV_TRIM:
         ll = -(tl - HEIGHT_AFTER_TRIM + IGNORE_EDGE)
         tl = HEIGHT_AFTER_TRIM
     ENS_REGIONS.append([tu + IGNORE_EDGE, tl - IGNORE_EDGE, lu, ll])
+MIN_CONFIDENCE = 0.4   # of the network, median along the weakest row
+MIN_COVERAGE = 0.8     # share of the weakest row where it saw a line at all
 LEAD_LAYOUT = [
     ("I", 0, 0), ("II", 1, 0), ("III", 2, 0),
     ("aVR", 0, 1), ("aVL", 1, 1), ("aVF", 2, 1),
     ("V1", 0, 2), ("V2", 1, 2), ("V3", 2, 2),
     ("V4", 0, 3), ("V5", 1, 3), ("V6", 2, 3),
 ]
+
+
+class NoSheet(RuntimeError):
+    """The image holds no sheet this program can read."""
 
 
 def ensure_rgb_uint8(image):
@@ -150,7 +157,7 @@ def detect_ecg_sheet(image):
         quad = cv2.boxPoints(cv2.minAreaRect(cnt)).astype(np.float32)
         candidates.append((quad_score(image, quad), quad))
     if not candidates:
-        raise RuntimeError("ECG sheet boundary was not detected")
+        raise NoSheet("ECG sheet boundary was not detected")
     candidates.sort(key=lambda x: x[0], reverse=True)
     return order_quad(candidates[0][1])
 
@@ -299,7 +306,7 @@ def contour_stage01_frontend(image, device, debug=True):
     if normalised is None:
         pts = np.asarray([[k[0], k[1]] for k in keypoint], np.float32) if keypoint else np.empty((0, 2))
         unique = len(np.unique(np.round(pts, 1), axis=0)) if len(pts) else 0
-        raise RuntimeError(
+        raise NoSheet(
             f"Stage0 failed after contour preprocessing: {unique} unique keypoints. "
             "This strict contour->Stage0->Stage1->Stage2 experiment stops here."
         )
@@ -320,7 +327,7 @@ def contour_stage01_frontend(image, device, debug=True):
     print("Stage 1: learned grid rectification")
     rectified, overlay1, gh, gv, error = try_stage1(normalised, device)
     if rectified is None:
-        raise RuntimeError(f"Stage1 failed after valid Stage0: {error}")
+        raise NoSheet(f"Stage1 failed after valid Stage0: {error}")
 
     print("  Stage1 OK")
     if debug:
@@ -536,11 +543,46 @@ def clean_segment(x):
     return _clean_segment(torch.from_numpy(np.array(x, np.float32))).numpy()
 
 
+def _photo_page(rgb, device):
+    try:
+        return contour_stage01_frontend(rgb, device, debug=False)[0]
+    except (NoSheet, cv2.error) as error:
+        print("photo route:", error)
+        return None
+
+
+def legible(quality):
+    """Whether the network saw a pen line along every row. A trace comes out even where there is none."""
+    return (min(q["median_prob"] for q in quality) >= MIN_CONFIDENCE
+            and min(q["coverage"] for q in quality) >= MIN_COVERAGE)
+
+
 def digitize(rgb, device=None, models="fast", flips=(0,)):
-    """RGB uint8 photo -> dict with leads, rhythm strip, four traced rows, quality and the flat page."""
+    """RGB uint8 image -> dict with leads, rhythm strip, four traced rows, quality and the flat page.
+
+    A photo of a sheet on a table goes through the networks. A scan or a screenshot has no paper edge
+    for them to find, so what they cannot read is tried as an already flat sheet (see flat.py).
+    Raises NoSheet when neither gives four legible rows.
+    """
     device = device or torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    rectified, _ = contour_stage01_frontend(rgb, device, debug=False)
-    trim, pixels = run_stage2(rectified, device, debug=False, models=models, flips=flips)
-    rows, quality = trace_rows(pixels)
-    leads, rhythm = split_12_leads(rows)
-    return {"leads": leads, "rhythm": rhythm, "rows": rows, "quality": quality, "page": trim}
+    rgb = ensure_rgb_uint8(rgb)
+    result = None
+    page = _photo_page(rgb, device)
+    if page is not None:
+        trim, pixels = run_stage2(page, device, debug=False, models=models, flips=flips)
+        rows, quality = trace_rows(pixels)
+        if legible(quality):
+            result = {"rows": rows, "quality": quality, "page": trim, "route": "photo"}
+        else:
+            print("photo route: rows are not legible")
+    if result is None:
+        flat = read_flat(rgb)
+        if flat is None:
+            raise NoSheet("no four legible rows")
+        page = cv2.resize(flat["page"], (IMG_W, IMG_H), interpolation=cv2.INTER_LINEAR)[OFFSET:Y1, X0:X1]
+        # No network looked at it, so the share of the line that was found stands in for a confidence.
+        quality = [{"median_prob": c, "coverage": c} for c in flat["coverage"]]
+        result = {"rows": flat["rows"], "quality": quality, "page": np.ascontiguousarray(page), "route": "flat"}
+    print("route:", result["route"])
+    leads, rhythm = split_12_leads(result["rows"])
+    return {"leads": leads, "rhythm": rhythm, **result}

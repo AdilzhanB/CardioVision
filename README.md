@@ -52,6 +52,11 @@ What these numbers do not show:
 
 - **Photos.** The 3x4 input is cut from clean PTB-XL signals. Accuracy after digitizing a real photo
   is not measured yet.
+- **Scans and screenshots** take a second route, `cardiovision/flat.py`, which follows the ink without a
+  network. On 64 sheets drawn from PTB-XL recordings in varied styles it read all of them: the median lead
+  correlates 0.98 with the true signal and waves keep 96% of their height. On 56 more, 96% of the yes/no
+  calls equal those from the true signal. These sheets are simulated and clean. Rows whose waves overlap
+  can still be mixed up, and a black grid as dark as the trace is refused.
 - **The cause of the v1 gap.** v1 had a batch-norm bug, and its split, loss, scaling and augmentation
   also differ. v1 had also trained on part of this test fold.
 - **Half-gain printouts (5 mm/mV).** The digitizer assumes 10 mm/mV.
