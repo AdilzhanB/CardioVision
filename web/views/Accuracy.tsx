@@ -78,7 +78,7 @@ export function Accuracy() {
           <li>Photo tracing: Takashi Someya (stage 2) and hengck23 (stages 0 and 1), PhysioNet ECG digitization challenge.</li>
           <li>ECG data: PTB-XL 1.0.3, Wagner et al., PhysioNet, CC BY 4.0.</li>
           <li>3D heart: Visible Human female heart, Human Reference Atlas, HuBMAP, CC BY 4.0.</li>
-          <li>Classifier, checks and this site: Baidalin Adilzhan and Kurmangali Nurasyl, NIS Almaty.</li>
+          <li>Classifier, checks and this site: © 2026 CardioVision.</li>
         </ul>
       </section>
     </div>

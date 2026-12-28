@@ -71,7 +71,7 @@ export function Footer() {
       <div className="wrap footer-in">
         <p className="footer-word">Research prototype. Not for diagnosis.</p>
         <nav aria-label="Footer">{links.map((l) => <Link key={l.root} href={l.href}>{l.name}</Link>)}</nav>
-        <p>Baidalin Adilzhan and Kurmangali Nurasyl, NIS Almaty. ECGs from PTB-XL and heart from the Human Reference Atlas, both CC BY 4.0. <Link href="/accuracy#credits">All credits</Link></p>
+        <p>© 2026 CardioVision. <Link href="/accuracy#credits">Data and model credits</Link></p>
       </div>
     </footer>
   );
