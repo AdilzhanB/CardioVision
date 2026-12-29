@@ -19,6 +19,7 @@ from starlette.concurrency import run_in_threadpool
 
 MAX_BYTES = 15_000_000
 MAX_SIDE = 3000
+MIN_SIDE = 500
 log = logging.getLogger("cardiovision")
 app = FastAPI(title="CardioVision photo tracing")
 _busy = threading.Lock()  # one photo at a time: the models use every core
@@ -43,11 +44,14 @@ def decode_photo(body: bytes) -> np.ndarray:
     image = cv2.imdecode(np.frombuffer(body, np.uint8), cv2.IMREAD_COLOR) if body else None
     if image is None:
         raise HTTPException(415, "This file is not a photo that can be read. Use JPEG or PNG.")
-    if min(image.shape[:2]) < 500:
-        raise HTTPException(422, "The photo is too small. Its shorter side needs at least 500 pixels.")
-    scale = MAX_SIDE / max(image.shape[:2])
+    h, w = image.shape[:2]
+    scale = min(1.0, MAX_SIDE / max(w, h))
+    size = (int(w * scale + 0.5), int(h * scale + 0.5))
+    if min(size) < MIN_SIDE:
+        raise HTTPException(422, f"The tracing image would be {size[0]} × {size[1]} px. "
+                            f"Use a whole sheet with at least {MIN_SIDE} px on the shorter side after resizing.")
     if scale < 1:
-        image = cv2.resize(image, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
+        image = cv2.resize(image, size, interpolation=cv2.INTER_AREA)
     return cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
 
 

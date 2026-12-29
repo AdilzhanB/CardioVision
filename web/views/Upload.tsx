@@ -54,7 +54,7 @@ export function Upload({ hosted, members }: { hosted: boolean; members: boolean 
   const done = () => router.push(ecgPath(OPEN));
   const take = async (file: File | undefined) => {
     if (!file || tracing || reading) return;
-    setError(null); setUnreadable(false); setReading(true);
+    setError(null); setUnreadable(false); setReading(true); pick(null);
     try {
       if (/\.(csv|txt|tsv)$/i.test(file.name)) {
         if (file.size > 20_000_000) throw new Error("The file is larger than 20 MB.");
@@ -139,6 +139,7 @@ export function Upload({ hosted, members }: { hosted: boolean; members: boolean 
               </>
             ) : (
               <>
+                <p className="status">{photo.dimensions}</p>
                 {problems.length
                   ? <ul className="photo-checks">{problems.map((c) => <li key={c.text}><WarningIcon size={22} weight="fill" />{c.text}</li>)}</ul>
                   : <p className="photo-fine"><CheckCircleIcon size={22} weight="fill" />Sharp, bright and large enough</p>}
