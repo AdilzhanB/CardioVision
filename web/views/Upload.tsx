@@ -125,7 +125,7 @@ export function Upload({ hosted, members }: { hosted: boolean; members: boolean 
           <div className="stack">
             {tracing ? (
               <>
-                <p className="lede" role="status">{hosted ? "The first photo after a break takes about half a minute, the next ones about ten seconds." : "A laptop without a graphics card needs one to two minutes."}</p>
+                <p className="lede" role="status">{hosted ? "The first photo after a break can take 1–2 minutes. Later photos may be faster." : "A laptop without a graphics card needs one to two minutes."}</p>
                 <progress aria-label="Tracing" /><p className="status">{seconds} s so far. Keep this page open.</p>
                 <button className="button" onClick={() => abort.current?.abort()}>Stop</button>
               </>
